@@ -3656,6 +3656,14 @@ currentArtist={
         </section>
       )}
 
+      <SVTipCard
+        prominent
+        tipsEnabled={tipsEnabled}
+        venmoUrl={venmoUrl}
+        cashappUrl={cashappUrl}
+        applePayUrl={applePayUrl}
+      />
+
       {!hasJoined && signupsAreOpen && (
         <section className={`sv-mobile-card${isGuestEntry ? ' sv-guest-entry-card' : ''}`}>
           {isGuestEntry && (
@@ -4304,13 +4312,6 @@ currentArtist={
       <SVInstallSingerApp />
       <ShowShoutouts key={"shoutouts-" + eventId} eventId={eventId} />
       <SVEventPhotos key={eventId} eventId={eventId} />
-
-      <SVTipCard
-        tipsEnabled={tipsEnabled}
-        venmoUrl={venmoUrl}
-        cashappUrl={cashappUrl}
-        applePayUrl={applePayUrl}
-      />
 
       <SVBottomSheet
         open={songSheetOpen}
