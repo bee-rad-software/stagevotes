@@ -1,7 +1,9 @@
 import { Heart } from 'lucide-react';
+import styles from './SVTipCard.module.css';
 
 type Props = {
   tipsEnabled: boolean;
+  prominent?: boolean;
   venmoUrl?: string | null;
   cashappUrl?: string | null;
   applePayUrl?: string | null;
@@ -9,6 +11,7 @@ type Props = {
 
 export default function SVTipCard({
   tipsEnabled,
+  prominent = false,
   venmoUrl,
   cashappUrl,
   applePayUrl,
@@ -18,8 +21,8 @@ export default function SVTipCard({
   }
 
   return (
-    <section className="sv-tip-card">
-      <Heart size={28} />
+    <section className={prominent ? styles.prominent : "sv-tip-card"} aria-label="Tip your host">
+      <Heart size={28} aria-hidden="true" />
 
       <div>
         <div className="sv-mobile-kicker">Love the show?</div>
@@ -27,22 +30,22 @@ export default function SVTipCard({
         <p>Support the person keeping the music going tonight.</p>
       </div>
 
-      <div className="sv-tip-row">
+      <div className={prominent ? styles.links : "sv-tip-row"}>
         {venmoUrl && (
-          <a href={venmoUrl} target="_blank" rel="noopener noreferrer">
-            <button type="button">Venmo</button>
+          <a href={venmoUrl} className={prominent ? undefined : styles.standardLink} target="_blank" rel="noopener noreferrer">
+            Venmo
           </a>
         )}
 
         {cashappUrl && (
-          <a href={cashappUrl} target="_blank" rel="noopener noreferrer">
-            <button type="button">Cash App</button>
+          <a href={cashappUrl} className={prominent ? undefined : styles.standardLink} target="_blank" rel="noopener noreferrer">
+            Cash App
           </a>
         )}
 
         {applePayUrl && (
-          <a href={applePayUrl} target="_blank" rel="noopener noreferrer">
-            <button type="button">Apple Pay</button>
+          <a href={applePayUrl} className={prominent ? undefined : styles.standardLink} target="_blank" rel="noopener noreferrer">
+            Apple Pay
           </a>
         )}
       </div>
