@@ -1,0 +1,62 @@
+.prominent {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 16px;
+  margin-block: 16px;
+  border: 1px solid #d9853f;
+  border-radius: 18px;
+  background: linear-gradient(120deg, #392112, #151d2b 75%);
+  color: #fff3e5;
+}
+
+.prominent > svg {
+  color: #ffb875;
+}
+
+.prominent h2 {
+  margin: 3px 0 4px;
+  font-size: 22px;
+}
+
+.prominent p {
+  margin: 0;
+  color: #e5cdb8;
+}
+
+.links {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.links a,
+.standardLink {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.links a {
+  flex: 1 0 auto;
+  background: #ffc088;
+  color: #331b09;
+}
+
+.links a:focus-visible {
+  outline: 2px solid #fff3e5;
+  outline-offset: 3px;
+}
+
+.standardLink {
+  border: 1px solid #334155;
+  background: #17263a;
+  color: #e2e8f0;
+}
