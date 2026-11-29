@@ -33,7 +33,7 @@ export default function HostActivityAlerts({eventId}:{eventId:string}) {
   if(latest){const next={...seen,[kind]:latest};setSeen(next);try{if(storageKey.current)localStorage.setItem(storageKey.current,JSON.stringify(next));}catch{}}
   window.dispatchEvent(new CustomEvent(HOST_REVIEW_EVENT,{detail:{eventId,kind}}));
  }
- return <section className={styles.panel} aria-label="Audience updates">
+ return <div role="group" aria-label="Audience updates" style={{ marginTop: 12 }}>
   <div className={styles.heading}>Audience updates <span role="status" aria-live="polite">{data?`${data.photos.pending} photos and ${data.shoutouts.pending} shout-outs awaiting review`:'Checking…'}</span></div>
   <div className={styles.cards}>{(['photos','shoutouts'] as const).map(kind=>{
    const summary=data?.[kind];const fresh=summary&&activityIsNew(summary,seen[kind]||null);
@@ -44,5 +44,5 @@ export default function HostActivityAlerts({eventId}:{eventId:string}) {
    </button>;
   })}</div>
   {error&&<p role="status" className={styles.error}>Updates may be out of date. {error} <button type="button" onClick={()=>setRetry(n=>n+1)}>Retry</button></p>}
- </section>;
+ </div>;
 }
