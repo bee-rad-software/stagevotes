@@ -206,6 +206,9 @@ useEffect(() => {
 const [contestVisibilityMessage, setContestVisibilityMessage] = useState('');
   const [copiedLink, setCopiedLink] = useState('');
   const [accountId, setAccountId] = useState('');
+  const [hostAccessNotice, setHostAccessNotice] = useState<{text: string; signIn?: boolean} | null>(null);
+  const loadedHostEvent = useRef<string | null>(null);
+  const hostLoginHref = '/login?next=' + encodeURIComponent('/host/' + eventId);
 const [staticSignupQr, setStaticSignupQr] = useState(false);
 const [staticJudgeQr, setStaticJudgeQr] = useState(false);
 const [staticPeopleQr, setStaticPeopleQr] = useState(false);
@@ -569,40 +572,7 @@ useEffect(() => {
 
 useEffect(() => {
 
-    async function checkAuth() {
-  const { data } = await supabase.auth.getUser();
-
-  if (!data.user) {
-    router.push('/login');
-    return;
-  }
-
-const { data: accountUser } = await supabase
-  .from('account_users')
-  .select('account_id')
-  .eq('user_id', data.user.id)
-  .single();
-
-if (!accountUser) {
-  loadAll();
-  return;
-}
-      
-const { data: account } = await supabase
-  .from('accounts')
-  .select('id')
-  .eq('id', accountUser.account_id)
-  .single();
-
-if (account) {
-  setAccountId(account.id);
-
-}
-      
-  loadAll();
-}
-
-checkAuth();
+    void loadAll();
 
     const channel = supabase
       .channel(`host-${eventId}`)
@@ -659,9 +629,6 @@ const interval = setInterval(() => {
   supabase.removeChannel(channel);
 };
     
-    return () => {
-      supabase.removeChannel(channel);
-    };
   }, [eventId, router, showSingerSignup]);
 
 async function loadAll() {
@@ -830,10 +797,18 @@ img.crossOrigin = 'anonymous';
 }
 
 async function getMyAccountId() {
-  const { data: userData } = await supabase.auth.getUser();
+  const { data: userData, error: authError } = await supabase.auth.getUser();
 
-  if (!userData.user) {
-    router.push('/login');
+  if (!userData.user || authError) {
+    const signedOut = authError?.name === 'AuthSessionMissingError' ||
+      authError?.code === 'session_not_found' || authError?.code === 'refresh_token_not_found';
+    if (signedOut && loadedHostEvent.current !== eventId) {
+      router.replace(hostLoginHref);
+    } else {
+      setHostAccessNotice(signedOut
+        ? { text: 'Your sign-in expired. Sign in again to resume show controls.', signIn: true }
+        : { text: 'StageVotes couldn’t verify your sign-in. Retrying…' });
+    }
     return null;
   }
 
@@ -844,11 +819,13 @@ async function getMyAccountId() {
     .single();
 
   if (error || !accountUser) {
-    console.error(error);
-    alert('No account found for this user.');
+    setHostAccessNotice({ text: error && error.code !== 'PGRST116'
+      ? 'StageVotes couldn’t load your host account. Retrying…'
+      : 'This login doesn’t have a host account. Sign in with your host login.', signIn: !error || error.code === 'PGRST116' });
     return null;
   }
 
+  setAccountId(accountUser.account_id);
   return accountUser.account_id;
 }
   
@@ -856,13 +833,12 @@ async function getMyAccountId() {
   const accountId = await getMyAccountId();
   if (!accountId) return;
 
-const { data: accountData } = await supabase
+const { data: accountData, error: accountError } = await supabase
   .from('accounts')
   .select('*')
   .eq('id', accountId)
   .single();
 
-    
   const { data, error } = await supabase
     .from('events')
     .select('*')
@@ -870,14 +846,16 @@ const { data: accountData } = await supabase
     .eq('account_id', accountId)
     .single();
 
-  if (error) {
-    console.error(error.message);
-    alert('You do not have access to this event.');
-    router.push('/');
-    return false;
+  if (accountError || error || !accountData || !data) {
+    setHostAccessNotice({ text: error?.code === 'PGRST116'
+      ? 'StageVotes couldn’t find this show for your host account. Checking again…'
+      : 'StageVotes couldn’t refresh the show. Retrying…' });
+    return;
   }
 
   const venueAccount = await settingsForVenue(supabase, accountData, data.venue_id, accountId, eventId);
+  loadedHostEvent.current = eventId;
+  setHostAccessNotice(null);
 setAccountLoaded(true);
 
 if (venueAccount) {
@@ -5837,6 +5815,13 @@ async function handleQueueReorder(
   }
 }
 
+const hostAccessMessage = hostAccessNotice && (
+  <p className="sv-card" role="status">
+    {hostAccessNotice.text}{' '}
+    {hostAccessNotice.signIn && <a href={hostLoginHref}>Sign in</a>}
+  </p>
+);
+
 if (!accountLoaded) {
   return (
     <div
@@ -5848,7 +5833,7 @@ if (!accountLoaded) {
         placeItems: 'center',
       }}
     >
-      Verifying subscription...
+      {hostAccessMessage || "Verifying subscription…"}
     </div>
   );
 }
@@ -5904,6 +5889,7 @@ if (!isSubscribed) {
   subtitle={event?.venue || 'Live show control center'}
 >
       
+{hostAccessMessage}
 <SVHostHero
   hasSelectedSinger={Boolean(current)}
   onStartTimer={current&&!event?.show_paused_at?()=>{void markPlaybackStarted();}:undefined}
