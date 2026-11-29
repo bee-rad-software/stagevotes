@@ -8,6 +8,7 @@ import styles from './SVMissionControl.module.css';
 
 type Props = {
   phonePlayback?: React.ReactNode;
+  audienceUpdates?: React.ReactNode;
   onStartShow?: () => void;
   onEndShow?: () => void;
   onToggleShowPause?: () => void;
@@ -120,5 +121,6 @@ export default function SVMissionControl(p: Props) {
         <Square size={16} aria-hidden="true"/>End Show
       </button>}
     </div>
+    {p.audienceUpdates}
   </section>;
 }
