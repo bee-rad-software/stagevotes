@@ -1,28 +1,31 @@
 .prominent {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 12px;
+  gap: 8px;
   align-items: start;
-  padding: 16px;
-  margin-block: 16px;
-  border: 1px solid #d9853f;
-  border-radius: 18px;
-  background: linear-gradient(120deg, #392112, #151d2b 75%);
-  color: #fff3e5;
+  padding: 12px;
+  margin-block: 12px;
+  border: 1px solid #3d4658;
+  border-radius: 14px;
+  background: #151d2b;
+  color: #f1f5f9;
 }
 
 .prominent > svg {
-  color: #ffb875;
+  width: 20px;
+  height: 20px;
+  color: #e5aa7a;
 }
 
 .prominent h2 {
   margin: 3px 0 4px;
-  font-size: 22px;
+  font-size: 18px;
 }
 
 .prominent p {
   margin: 0;
-  color: #e5cdb8;
+  color: #cbd5e1;
+  font-size: 14px;
 }
 
 .links {
@@ -45,9 +48,9 @@
 }
 
 .links a {
-  flex: 1 0 auto;
-  background: #ffc088;
-  color: #331b09;
+  border: 1px solid #495468;
+  background: #1e293b;
+  color: #f1f5f9;
 }
 
 .links a:focus-visible {
