@@ -5918,13 +5918,13 @@ if (!isSubscribed) {
     null
   }
 />
-<HostActivityAlerts key={eventId} eventId={eventId} />
 
 {event?.show_paused_at && <div className="sv-card" role="status" style={{padding:16,marginBottom:16,border:'1px solid #f59e0b'}}>Show paused · The singer timer and automatic advancement are paused. Control music playback in your karaoke player, then select Resume Show when ready.</div>}
 {pauseError && <p role="alert">{pauseError}</p>}
 {performanceTimerError && <p role="alert">{performanceTimerError}</p>}
 <div id="watchdog-mission-controls">
 <SVMissionControl
+  audienceUpdates={event && !event.is_show_ended ? <HostActivityAlerts key={eventId} eventId={eventId} /> : undefined}
   showPaused={Boolean(event?.show_paused_at)}
   pauseBusy={pauseBusy}
   onToggleShowPause={() => { void toggleShowPause(); }}

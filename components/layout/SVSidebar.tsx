@@ -142,9 +142,7 @@ useEffect(() => {
               const Icon = item.icon;
 
 const href =
-  item.label === 'Dashboard' && currentEventId
-    ? `/host/${currentEventId}`
-    : item.label === 'QR Codes' && currentEventId
+  item.label === 'QR Codes' && currentEventId
     ? `/audience/${currentEventId}`
     : item.label === 'Analytics' && currentEventId
     ? `/analytics/${currentEventId}`
