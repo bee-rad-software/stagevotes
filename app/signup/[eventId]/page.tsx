@@ -1,4 +1,5 @@
 'use client';
+import { BLOCKED_SONG_MESSAGE, isSongBlocked, type BlockedSong } from '@/lib/blockedSongs';
 import {settingsForVenue} from '@/lib/venueSettings';
 import { searchHostCatalog } from '@/lib/hostCatalog';
 import SVInstallSingerApp from '@/components/singer/SVInstallSingerApp';
@@ -97,6 +98,7 @@ type EventData = {
   signups_open?: boolean | null;
   additional_songs_open?: boolean | null;
   exclude_explicit_songs?: boolean | null;
+  blocked_songs?: BlockedSong[];
   is_show_ended?: boolean | null;
   judging_enabled?: boolean | null;
 };
@@ -1634,7 +1636,7 @@ const needsCompetitionSong =
         return;
       }
       const terms = ['love', 'rock', 'dance', 'party', 'country', 'classic', 'pop'];
-      const songs = (await searchSingaCatalog(terms[Math.floor(Math.random() * terms.length)])).filter(song => song.status === 'available');
+      const songs = (await searchSingaCatalog(terms[Math.floor(Math.random() * terms.length)])).filter(song => song.status === 'available' && !isSongBlocked(eventRef.current?.blocked_songs, song));
       if (!songs.length) { setPickerError('No available songs found. Try searching instead.'); return; }
       setSurpriseSong({ ...songs[Math.floor(Math.random() * songs.length)], note: 'StageVotes picked this one for you' });
       return;
@@ -1692,7 +1694,7 @@ const needsCompetitionSong =
       const availableSongs =
         eligibleSongs.filter(
           (song: any) =>
-            !queuedTitles.has(
+            !isSongBlocked(eventRef.current?.blocked_songs, song) && !queuedTitles.has(
               String(song.title || '')
                 .trim()
                 .toLowerCase()
@@ -1701,7 +1703,7 @@ const needsCompetitionSong =
 
       if (availableSongs.length === 0) {
         setPickerError(
-          'Every song we checked is already queued. Try searching instead.'
+          'No available songs found. Try searching instead.'
         );
         return;
       }
@@ -1730,7 +1732,7 @@ const needsCompetitionSong =
     setCustomCatalog(hostCatalog.configured);
     if (hostCatalog.configured) {
       const queued = new Set(queue.map(performance => performance.song_title?.trim().toLowerCase()));
-      const available = hostCatalog.songs.filter(song => !queued.has(song.title.trim().toLowerCase()));
+      const available = hostCatalog.songs.filter(song => !isSongBlocked(eventRef.current?.blocked_songs, song) && !queued.has(song.title.trim().toLowerCase()));
       if (!available.length) { setPickerError('No available songs found. Try searching instead.'); return; }
       const song = available[Math.floor(Math.random() * available.length)];
       setSurpriseSong({ title: song.title, artist: song.artist, status: 'available', note: 'StageVotes picked this one for you' });
@@ -1767,14 +1769,14 @@ const needsCompetitionSong =
 
     const availableSongs = data.filter(
       (song) =>
-        !queuedTitles.has(
+        !isSongBlocked(eventRef.current?.blocked_songs, song) && !queuedTitles.has(
           song.title.trim().toLowerCase()
         )
     );
 
     if (availableSongs.length === 0) {
       setPickerError(
-        'Every song we checked is already queued. Try searching instead.'
+        'No available songs found. Try searching instead.'
       );
       return;
     }
@@ -2992,6 +2994,11 @@ device_id: deviceId,
   setSongConflictWarning('');
   setPickerError('');
 
+  if (isSongBlocked(eventRef.current?.blocked_songs, song)) {
+    setPickerError(BLOCKED_SONG_MESSAGE);
+    return;
+  }
+
   const duplicateCheck =
     await checkDuplicateSong(song.title);
 
@@ -3131,6 +3138,12 @@ async function removeQueuedSong(
 }
 
 async function confirmSongSelection(song: SVSongOption) {
+  if (isSongBlocked(eventRef.current?.blocked_songs, song)) {
+    setPickerError(BLOCKED_SONG_MESSAGE);
+    setSongConflictWarning('');
+    setPendingConflictSong(null);
+    return;
+  }
   if (event?.is_show_ended) { setMessage('This show has ended. Song changes are closed.'); closeSongSheet(); return; }
   setPendingConflictSong(null);
   setSongConflictWarning('');
@@ -4467,11 +4480,11 @@ currentArtist={
         </label>
             </>
           }
-          songs={pickerSongs}
-          sections={!singerProfile?.id && singaEnabled === false && (karafunChannel || customCatalog === false) && !event?.exclude_explicit_songs && favoriteSongs.length ? [{ title: 'Songs you saved on this device', icon: '★', songs: favoriteSongs }] : []}
+          songs={pickerSongs.filter(song => !isSongBlocked(event?.blocked_songs, song))}
+          sections={!singerProfile?.id && singaEnabled === false && (karafunChannel || customCatalog === false) && !event?.exclude_explicit_songs && favoriteSongs.length ? [{ title: 'Songs you saved on this device', icon: '★', songs: favoriteSongs.filter(song => !isSongBlocked(event?.blocked_songs, song)) }] : []}
           onSearch={searchPickerSongs}
           onSurpriseMe={pickSurpriseSong}
-          recommendations={aiRecommendations}
+          recommendations={aiRecommendations.filter(song => !isSongBlocked(event?.blocked_songs, song))}
           recommendationsLoading={aiRecommendationsLoading}
           recommendationsMessage={aiRecommendationsMessage}
           onGenerateRecommendations={
@@ -4557,7 +4570,7 @@ currentArtist={
           }
         />
 
-        {surpriseSong && (
+        {surpriseSong && !isSongBlocked(event?.blocked_songs, surpriseSong) && (
           <div className="sv-surprise-confirm">
             <div className="sv-surprise-confirm-icon">
               🎲

@@ -70,7 +70,7 @@ async function loadEvent() {
 
   setEvent(data);
 
-  if (data?.exclude_explicit_songs) {
+  if (data?.exclude_explicit_songs || data?.blocked_songs?.length) {
     window.location.replace(`/signup/${eventId}`);
     return;
   }

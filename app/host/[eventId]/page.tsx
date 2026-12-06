@@ -1,4 +1,6 @@
 'use client'
+import BlockedSongsSettings from '@/components/dashboard/BlockedSongsSettings';
+import type { BlockedSong } from '@/lib/blockedSongs';
 import {settingsForVenue} from '@/lib/venueSettings';
 import {venueAudienceLink} from '@/lib/venueAudienceLink';
 import {createKaraFunConnectionAttempt} from '@/lib/karafunConnectionAttempt';
@@ -4903,6 +4905,20 @@ async function toggleSignups() {
   await loadAll();
 }
 
+async function saveBlockedSongs(blocked_songs: BlockedSong[]) {
+  const hostAccountId = await getMyAccountId();
+  if (!hostAccountId) throw new Error('Sign in as the host to update blocked songs.');
+  const { data, error } = await supabase
+    .from('events')
+    .update({ blocked_songs })
+    .eq('id', eventId)
+    .eq('account_id', hostAccountId)
+    .select('blocked_songs')
+    .single();
+  if (error) throw new Error(error.message);
+  setEvent(current => current ? { ...current, blocked_songs: data.blocked_songs } : current);
+}
+
 async function toggleExplicitSongs() {
   if (!karafunChannel) {
     alert('Connect a KaraFun catalog before excluding explicit songs.');
@@ -6676,6 +6692,7 @@ karafunPlayerOnline={karafunPlayerOnline}
         : 'Available when a KaraFun catalog is connected.'}
     </p>
     </>}
+    <BlockedSongsSettings key={eventId} songs={event?.blocked_songs ?? []} onSave={saveBlockedSongs} />
     <div style={{ borderTop: '1px solid #334155', marginTop: 20, paddingTop: 18 }}>
       <label className={noteSharingStyles.setting}>
         <span className={noteSharingStyles.copy}>
