@@ -1,4 +1,5 @@
 'use client';
+import VenueBlockedSongs from '@/components/dashboard/VenueBlockedSongs';
 import {useEffect,useState} from 'react';
 import {useParams} from 'next/navigation';
 import Link from 'next/link';
@@ -19,5 +20,5 @@ export default function VenueSettingsPage(){
  <section className={styles.card}><h2>Permanent QR codes</h2><p>Static codes always point to this venue’s current show. Turn one off to use show-specific links.</p>{(['static_signup_qr','static_judge_qr','static_people_qr'] as const).map((key,i)=><label key={key} style={{display:'flex',gap:12,alignItems:'center',margin:'16px 0'}}><input style={{width:20,height:20,margin:0}} type="checkbox" checked={settings[key]} onChange={e=>update(key,e.target.checked)}/>{['Singer signup','Judge voting','People’s Choice'][i]}</label>)}</section>
  <section id="host-tips" className={styles.card} style={{scrollMarginTop:24}}><h2>Tip Your Host</h2><p>Manage the payment links singers see at {name}. These links apply only to this venue. Add at least one link and save venue settings to show tips on singer pages.</p><label style={{display:'flex',gap:12,alignItems:'center'}}><input style={{width:20,height:20,margin:0}} type="checkbox" checked={settings.tips_enabled} onChange={e=>update('tips_enabled',e.target.checked)}/>Show tip links for this venue</label><div className={styles.fields}>{(['venmo_url','cashapp_url','apple_pay_url'] as const).map((key,i)=><label key={key}>{['Venmo link','Cash App link','Apple Pay link'][i]}<input type="url" value={settings[key]} placeholder="https://" maxLength={500} onChange={e=>update(key,e.target.value)}/></label>)}</div></section>
  <button disabled={busy||!canEdit} type="submit">{busy?'Saving…':'Save venue settings'}</button></fieldset>{!canEdit&&<p>Only account owners and admins can change these settings.</p>}
- </form>}<p><Link href={`/account/venues/${venueId}/badges`}>Create and award venue badges →</Link></p><p><Link href={`/account/venues/${venueId}`}>Edit venue profile and branding</Link></p></div></SVShell>;
+ </form>}{!loading && name && <VenueBlockedSongs key={venueId} venueId={venueId} />}<p><Link href={`/account/venues/${venueId}/badges`}>Create and award venue badges →</Link></p><p><Link href={`/account/venues/${venueId}`}>Edit venue profile and branding</Link></p></div></SVShell>;
 }

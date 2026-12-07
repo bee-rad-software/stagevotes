@@ -33,7 +33,7 @@ export default function BlockedSongsSettings({
     <section style={{ borderTop: '1px solid #334155', marginTop: 20, paddingTop: 18 }}>
       <strong>Blocked songs</strong>
       <p style={{ color: '#94a3b8', fontSize: 13 }}>
-        Block new selections for this show using the song title and artist as they appear in your catalog.
+        Block new selections for every show at this venue using the song title and artist as they appear in your catalog.
         Songs already in the queue stay there.
       </p>
       <form onSubmit={async (event) => {
@@ -52,7 +52,7 @@ export default function BlockedSongsSettings({
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
           <label>Song title<input value={title} onChange={e => setTitle(e.target.value)} maxLength={200} required disabled={saving} /></label>
           <label>Artist<input value={artist} onChange={e => setArtist(e.target.value)} maxLength={200} required disabled={saving} /></label>
-          <button type="submit" className="sv-btn sv-btn-secondary" disabled={saving || songs.length >= 100}>
+          <button type="submit" className="sv-btn sv-btn-secondary" disabled={saving}>
             Block song
           </button>
         </div>
@@ -71,7 +71,6 @@ export default function BlockedSongsSettings({
           ))}
         </ul>
       )}
-      {songs.length >= 100 && <p>This show has reached its limit of 100 blocked songs.</p>}
       {message && <p role="status">{message}</p>}
     </section>
   );
