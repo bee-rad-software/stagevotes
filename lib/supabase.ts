@@ -1,3 +1,4 @@
+import type { BlockedSong } from '@/lib/blockedSongs';
 import { createClient } from '@supabase/supabase-js';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -32,6 +33,7 @@ show_peoples_choice_qr?: boolean;
   signups_open?: boolean | null;
   additional_songs_open?: boolean | null;
   exclude_explicit_songs?: boolean | null;
+  blocked_songs?: BlockedSong[];
   host_target_end_time?: string | null;
   host_iq_buffer_minutes?: number | null;
   judging_enabled?: boolean | null;
