@@ -16,3 +16,23 @@ export function isSongBlocked(
     normalizeSongText(entry.title) === title && normalizeSongText(entry.artist) === artist
   ) ?? false;
 }
+
+export function parseBlockedSongs(value: unknown): BlockedSong[] {
+  if (!Array.isArray(value)) throw new Error('Enter a list of blocked songs.');
+  const songs: BlockedSong[] = [];
+  const seen = new Set<string>();
+  for (const entry of value) {
+    if (typeof entry?.title !== 'string' || typeof entry?.artist !== 'string' ||
+        entry.title.length > 200 || entry.artist.length > 200) {
+      throw new Error('Enter a title and artist for each blocked song.');
+    }
+    const title = normalizeSongText(entry.title);
+    const artist = normalizeSongText(entry.artist);
+    if (!title || !artist) throw new Error('Enter a title and artist for each blocked song.');
+    const key = JSON.stringify([title, artist]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    songs.push({ title: entry.title.trim(), artist: entry.artist.trim() });
+  }
+  return songs;
+}
