@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
+import { triviaSubscriptionId } from '@/lib/triviaEntitlement';
 import { trackFirstSubscriptionPayment } from '@/lib/server/funnelAnalytics';
 import { getSupabaseAdmin } from '@/lib/server/stageVotesAuth';
 
@@ -48,6 +49,20 @@ async function updateAccountFromSubscription(
       `No StageVotes account matched Stripe subscription ${subscription.id}.`
     );
   }
+
+  const triviaPrices = new Set((process.env.STRIPE_MUSIC_TRIVIA_PRICE_IDS ?? '')
+    .split(',').map(id => id.trim()).filter(Boolean));
+  if (!triviaPrices.size) return;
+
+  const paidSubscriptionId = triviaSubscriptionId(subscription, triviaPrices);
+  const access = supabaseAdmin.from('music_trivia_access');
+  // Clear only access granted by the subscription being removed. Leave
+  // complimentary access and any newer subscription intact.
+  const sync = paidSubscriptionId
+    ? await access.upsert({ account_id: data[0].id, paid_subscription_id: paidSubscriptionId }, { onConflict: 'account_id' })
+    : await access.update({ paid_subscription_id: null }).eq('account_id', data[0].id)
+      .eq('paid_subscription_id', subscription.id);
+  if (sync.error) throw sync.error;
 }
 
 async function subscriptionFromInvoice(invoice: Stripe.Invoice) {
