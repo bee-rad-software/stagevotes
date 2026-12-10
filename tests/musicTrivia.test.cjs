@@ -1,0 +1,78 @@
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const { initialTrivia, applyTriviaAction, triviaView, triviaHostView } = require('../lib/musicTrivia.ts');
+
+function game() {
+  let state = initialTrivia(), id = 0;
+  const act = (action, host = true, secret = '') => {
+    const result = applyTriviaAction(state, action, host, secret, () => 'id-' + ++id);
+    state = result.next;
+    return result.secret;
+  };
+  const host = type => act({ type });
+  const join = name => act({ type: 'join', name }, false);
+  const advance = () => act({ type: 'question', step: 1 });
+  const submit = (secret, answers, round = state.round) => act({ type: 'submit', round, answers }, false, secret);
+  const publish = () => { host('lock'); host('answers'); host('standings'); };
+  return { act, host, join, advance, submit, publish, state: () => state };
+}
+
+test('phone and TV do not get the clips, answers, or other teams’ data before the reveal', () => {
+  const g = game(), one = g.join('Table One'), two = g.join('Table Two');
+  g.host('start');
+  assert.equal(triviaView(g.state()).questions.length, 1);
+  assert.equal(triviaView(g.state()).questions[0].parts[0].answer, undefined);
+  g.submit(one, ['Queen']);
+  assert.equal(triviaView(g.state(), two).team.answers, null);
+  assert.equal(triviaView(g.state(), one).team.answers[0], 'Queen');
+  assert.ok(!JSON.stringify(triviaView(g.state())).includes(one));
+  assert.throws(() => g.host('lock'), /every question/);
+  for (let i = 0; i < 4; i++) g.advance();
+  g.act({ type: 'question', step: -1 });
+  g.submit(one, ['Queen', 'Michael Jackson', 'Dolly', 'Outkast', 'Adele']);
+  g.advance();
+  g.publish();
+  assert.equal(triviaView(g.state()).standings[0].points, 5);
+  g.host('next');
+  assert.equal(triviaHostView(g.state()).cue, 'Are You Gonna Be My Girl — Jet');
+  assert.ok(!JSON.stringify(triviaView(g.state())).includes('Are You Gonna Be My Girl'));
+});
+
+test('a complete game supports revisions, manual scoring, lock, and cumulative numeric tiebreaks', () => {
+  const g = game(), one = g.join('One'), two = g.join('Two');
+  assert.throws(() => g.join(' one '), /taken/);
+  assert.throws(() => g.act({ type: 'start' }, false, one), /before submitting/);
+  g.host('start');
+  for (let i = 0; i < 4; i++) g.advance();
+  g.submit(one, ['Queen', 'Wrong']);
+  g.submit(one, ['Queen', 'Michael J.']);
+  g.submit(two, ['Queen', 'MJ']);
+  g.host('lock');
+  assert.throws(() => g.submit(one, ['Queen']), /no longer/);
+  const [first] = triviaHostView(g.state()).review;
+  assert.equal(first.answers[1], 'Michael J.');
+  assert.equal(first.marks[1], false);
+  g.act({ type: 'mark', teamId: first.id, part: 1, correct: true });
+  g.host('answers');
+  assert.equal(triviaView(g.state()).questions[1].parts[0].answer, 'Michael Jackson');
+  g.host('standings');
+  assert.equal(triviaView(g.state()).standings[1].rank, 1);
+  for (let round = 1; round < 4; round++) {
+    g.host('next');
+    for (let i = 0; i < 4; i++) g.advance();
+    if (round === 1) {
+      g.submit(one, ['Are You Gonna Be My Girl', 'Jet']);
+      g.submit(two, ['Are You Gonna Be My Girl', 'Jet']);
+    }
+    g.publish();
+  }
+  g.host('next');
+  assert.throws(() => g.submit(two, ['1975'], 3), /no longer/);
+  g.submit(one, ['1985']);
+  g.submit(two, ['1976']);
+  g.publish(); g.host('next');
+  assert.equal(g.state().phase, 'finished');
+  assert.deepEqual(triviaView(g.state()).standings, [
+    { name: 'Two', points: 4, rank: 1 }, { name: 'One', points: 4, rank: 2 },
+  ]);
+});
