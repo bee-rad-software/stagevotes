@@ -21,3 +21,11 @@ test('only supported audio filename extensions are assigned audio content types'
   assert.equal(triviaClipType('song.mp3.html'), null);
   assert.equal(triviaClipType('song.constructor'), null);
 });
+
+test('themed games reuse only matching venue clips', () => {
+  const mix = triviaClipKeys(initialTrivia('music-mix'));
+  const bar = triviaClipKeys(initialTrivia('bar-favorites'));
+  assert.equal(bar.get('1:0'), mix.get('1:5')); // Sweet Caroline
+  assert.equal(bar.get('1:8'), mix.get('1:0')); // Are You Gonna Be My Girl
+  assert.notEqual(bar.get('1:0'), mix.get('1:0'));
+});

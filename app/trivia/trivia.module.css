@@ -145,3 +145,13 @@
   border-radius: 999px;
   padding: .2em .65em;
 }
+
+.packFormat, .optional { color: #baccdf; }
+.packPicker { padding: 0; margin: 18px 0; border: 0; min-width: 0; }
+.packPicker legend { margin-bottom: 8px; font-weight: 750; }
+.packGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); gap: 10px; }
+.card .packChoice { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid #475569; border-radius: 10px; background: #0b1423; cursor: pointer; }
+.packChoice:has(:checked) { background: #18354a; border-color: #80dfff; }
+.packChoice:has(:focus-visible) { outline: 2px solid #a5e5ff; outline-offset: 2px; }
+.packChoice input { flex: none; accent-color: #38bdf8; margin-top: .32em; }
+.packChoice small { display: block; margin-top: 3px; color: #c5d3e6; }
