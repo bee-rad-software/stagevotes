@@ -90,6 +90,7 @@ export default function TriviaGame() {
   if (!host) return <TriviaPlayer data={data} draftKey={key} busy={busy} error={error} connectionError={connectionError} send={send} />;
   const { phase, round, question } = data;
   const liveQuestion = data.questions[question];
+  const allTeamsAnswered = data.teamCount > 0 && data.questionSubmittedCount === data.teamCount;
   const isTie = round === 4;
   const phaseLabel = {
     lobby: 'Team check-in', open: 'Round open', locked: 'Submissions locked',
@@ -137,6 +138,12 @@ export default function TriviaGame() {
             <span id="question-progress">Question {question + 1} of {data.questionCount}</span>
             <progress aria-labelledby="question-progress" value={question + 1} max={data.questionCount} />
           </div>
+          {data.questionSubmittedCount !== undefined && <p className={styles.questionSubmissions} data-complete={allTeamsAnswered} role="status">
+            {data.teamCount === 0 ? 'No teams joined yet' : <>
+              {data.questionSubmittedCount} of {data.teamCount} teams answered this question
+              {allTeamsAnswered && <strong>All teams answered</strong>}
+            </>}
+          </p>}
           <h3>{liveQuestion.prompt}</h3>
           {liveQuestion.options && <ul className={styles.hostOptions}>{liveQuestion.options.map(option => <li key={option}>{option}</li>)}</ul>}
           {data.cue && <p className={styles.cue}><strong>Audio cue</strong> {data.cue}</p>}
@@ -179,7 +186,7 @@ export default function TriviaGame() {
           <h2>Teams</h2>
           <div className={styles.metrics}>
             <div><strong>{data.teamCount}</strong><span>Joined</span></div>
-            {phase !== 'lobby' && <div><strong>{data.submittedCount ?? 0}</strong><span>Submitted</span></div>}
+            {phase !== 'lobby' && <div><strong>{data.submittedCount ?? 0}</strong><span>Submitted a round sheet</span></div>}
           </div>
           {phase === 'lobby' && joinUrl && <div className={styles.hostJoin}>
             <a className={styles.qr} href={playerUrl}><QRCodeSVG value={joinUrl} size={132} title="Join music trivia" /></a>
