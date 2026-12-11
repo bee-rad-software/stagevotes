@@ -462,7 +462,7 @@ const TRIVIA_PACKS: Record<TriviaPackId, Round[]> = {
 type Team = { id: string; name: string; secret: string; sheets: Record<number, string[]>; overrides: Record<number, Record<number, boolean>> };
 export type GameState = {
   round: number; question: number; releasedQuestion: number; phase: 'lobby' | 'open' | 'locked' | 'answers' | 'standings' | 'finished';
-  teams: Team[]; rounds: Round[];
+  teams: Team[]; rounds: Round[]; rotationVenueLocked?: boolean;
 };
 export const initialTrivia = (pack: TriviaPackId = 'music-mix'): GameState => ({ round: 0, question: 0, releasedQuestion: 0, phase: 'lobby', teams: [], rounds: TRIVIA_PACKS[pack] });
 export const parts = (round: Round) => round.questions.flatMap(q => q.parts);
