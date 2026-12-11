@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { QRCodeSVG } from 'qrcode.react';
 import TriviaAudio from '@/components/trivia/TriviaAudio';
 import TriviaTv from '@/components/trivia/TriviaTv';
+import TriviaPlayer from '@/components/trivia/TriviaPlayer';
 import { supabase } from '@/lib/supabase';
 import type { triviaHostView, triviaView } from '@/lib/musicTrivia';
 import styles from '../../trivia.module.css';
@@ -25,66 +26,11 @@ function Standings({ data }: { data: Public['standings'] }) {
   </table>;
 }
 
-function AnswerSheet({ data, submit, busy, draftKey }: {
-  data: State; submit: (answers: string[]) => Promise<boolean>; busy: boolean; draftKey: string;
-}) {
-  const [draft, setDraft] = useState<string[]>(data.team?.answers || []);
-  const [dirty, setDirty] = useState(false);
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(draftKey);
-      if (saved) {
-        const values = JSON.parse(saved);
-        if (Array.isArray(values) && values.every(x => typeof x === 'string')) { setDraft(values); setDirty(true); }
-      }
-    } catch { /* Private browsing may block storage. */ }
-  }, [draftKey]);
-  const total = data.questions.reduce((n, q) => n + q.parts.length, 0);
-  function setAnswer(index: number, value: string) {
-    const next = [...draft]; next[index] = value;
-    setDraft(next); setDirty(true);
-    try { localStorage.setItem(draftKey, JSON.stringify(Array.from(next, x => x || ''))); } catch { /* Storage is optional. */ }
-  }
-  const open = data.phase === 'open';
-  let offset = 0;
-  return <form className={styles.card} onSubmit={async e => {
-    e.preventDefault();
-    if (await submit(Array.from({ length: total }, (_, i) => draft[i] || ''))) {
-      setDirty(false);
-      try { localStorage.removeItem(draftKey); } catch { /* Storage is optional. */ }
-    }
-  }}>
-    <h2>{data.team?.name}’s answer sheet</h2>
-    {data.questions.map((q, i) => {
-      const start = offset;
-      offset += q.parts.length;
-      return <fieldset className={styles.question} disabled={!open || busy} key={i}>
-        <legend>{i + 1}. {q.prompt}</legend>
-        {q.options
-          ? q.options.map(option => <label className={styles.choice} key={option}>
-              <input type="radio" name={`answer-${start}`} checked={draft[start] === option}
-                onChange={() => setAnswer(start, option)} /> {option}
-            </label>)
-          : q.parts.map((part, j) => <label key={j}>{part.label}
-              <input maxLength={100} value={draft[start + j] || ''} onChange={e => setAnswer(start + j, e.target.value)} />
-            </label>)}
-      </fieldset>;
-    })}
-    <p role="status">{open
-      ? dirty ? 'Changes on this phone haven’t been submitted.' : data.team?.answers ? 'Answer sheet submitted. You can still edit it.' : 'Submit before the host locks this round.'
-      : data.team?.answers ? 'Round locked. Your submitted sheet is counted.' : 'Round locked. No answer sheet was submitted.'}</p>
-    {open && <button type="submit" className="sv-btn sv-btn-primary" disabled={busy}>
-      {data.team?.answers ? 'Update submitted answers' : 'Submit answer sheet'}
-    </button>}
-  </form>;
-}
-
 export default function TriviaGame() {
   const { gameId, view } = useParams<{ gameId: string; view: string }>();
   const host = view === 'host', tv = view === 'tv';
   const [data, setData] = useState<State | null>(null);
   const [joinUrl, setJoinUrl] = useState('');
-  const [teamName, setTeamName] = useState('');
   const [error, setError] = useState('');
   const [connectionError, setConnectionError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -141,6 +87,7 @@ export default function TriviaGame() {
   if (!host && !tv && view !== 'play') return <main className={styles.wrap}>Trivia page not found.</main>;
   if (!data) return <main className={styles.wrap}><p role="status">{connectionError || 'Loading music trivia…'}</p>{host && <Link href="/login">Host sign-in</Link>}</main>;
   if (tv) return <TriviaTv data={data} joinUrl={joinUrl} connectionError={connectionError} />;
+  if (!host) return <TriviaPlayer data={data} draftKey={key} busy={busy} error={error} connectionError={connectionError} send={send} />;
   const { phase, round, question } = data;
   const liveQuestion = data.questions[question];
   const isTie = round === 4;
@@ -175,7 +122,6 @@ export default function TriviaGame() {
     <p className={styles.kicker}>StageVotes Music Trivia</p><h1>{data.title}</h1>
     {connectionError && <p className={styles.error} role="alert">Connection issue: {connectionError} Retrying…</p>}
     {error && <p className={styles.error} role="alert">{error}</p>}
-    {!host && phase !== 'lobby' && <p className={styles.kicker}>{isTie ? 'Tiebreaker' : `Round ${round + 1} of 4 · ${data.roundTitle}`}</p>}
     {host && <div className={styles.hostGrid}>
       <section className={styles.hostStage} aria-label="Round controls">
         <header className={styles.stageHeader}>
@@ -248,16 +194,6 @@ export default function TriviaGame() {
         </section>}
       </aside>
     </div>}
-    {!host && (data.team
-      ? phase === 'lobby' ? <p>You’re in as <strong>{data.team.name}</strong>. Keep this page open.</p>
-      : ['open','locked'].includes(phase) && <AnswerSheet key={round} draftKey={`${key}:${round}:draft`} data={data} busy={busy}
-          submit={answers => send({ type: 'submit', round, answers })} />
-      : (round === 0 && ['lobby','open'].includes(phase))
-        ? <form className={styles.card} onSubmit={e => { e.preventDefault(); void send({ type: 'join', name: teamName }); }}>
-            <label>Team name<input required value={teamName} maxLength={40} onChange={e => setTeamName(e.target.value)} /></label>
-            <button className="sv-btn sv-btn-primary" disabled={busy}>Join with this phone</button>
-          </form>
-        : <p>Team registration is closed.</p>)}
     {phase === 'answers' && <section className={styles.card}><h2>Answers</h2><ol>{data.questions.map((q, i) => <li key={i}>
       {q.prompt} <strong>{q.parts.map(p => p.answer).join(' · ')}</strong>
     </li>)}</ol></section>}
