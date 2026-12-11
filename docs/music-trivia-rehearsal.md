@@ -6,7 +6,7 @@ Create a game named **Rehearsal — Music Trivia** from the host sidebar. Make a
 2. Run all four short rounds and the tiebreaker. Check that the TV and phones follow the current question, and that a phone can refresh and recover its team.
 3. Submit from both phones. Change one submitted answer and submit again. Lock the round, verify submissions close, and check that the host can correct a typed answer before the reveal.
 4. Reveal answers, then standings. Check the total and try a tie with two different year estimates. The tiebreaker only changes the order of teams with equal points.
-5. From the host screen, open **Print backup packet**. Print one answer sheet per table and keep the host copy. Verify the five Name That Tune tracks are queued in your separate player, and keep the track titles off the TV.
+5. From the host screen, open **Print backup packet**. Print one answer sheet per table and keep the host copy. Open Audio setup on the host screen and assign a local file to each Name That Tune cue. Play and stop a clip through the venue speakers and confirm that advancing stops the previous clip. Keep the host tab open and use a separate player as backup.
 
 Allow roughly 10–15 minutes per round plus a short break. The five clip questions award one point for the title and one for the artist. The other rounds award one point per question. Remind teams to tap **Submit answer sheet** before you lock each round, and wait for the host submission count before revealing.
 
