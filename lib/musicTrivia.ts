@@ -173,10 +173,18 @@ export function triviaView(game: GameState, secret = '') {
 }
 
 export function triviaHostView(game: GameState) {
+  const questions = game.rounds[game.round].questions;
+  const current = questions[game.question];
+  const answerOffset = questions.slice(0, game.question).reduce((count, question) => count + question.parts.length, 0);
+  const questionSubmittedCount = game.teams.filter(team =>
+    current.parts.every((_, index) => Boolean(team.sheets[game.round]?.[answerOffset + index]?.trim())),
+  ).length;
+
   return {
     ...triviaView(game),
     packet: game.rounds,
-    cue: game.rounds[game.round].questions[game.question].cue,
+    cue: current.cue,
+    questionSubmittedCount,
     review: game.phase === 'locked' ? game.teams.map(t => ({
       id: t.id, name: t.name, submitted: !!t.sheets[game.round],
       answers: t.sheets[game.round] || [], marks: marks(game, t, game.round),

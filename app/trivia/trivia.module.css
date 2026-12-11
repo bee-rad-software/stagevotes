@@ -129,3 +129,19 @@
   .hostGrid { grid-template-columns: 1fr; }
   .hostNav a:first-child { margin-inline-end: 0; }
 }
+
+.questionSubmissions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: .85em 0 0;
+  color: #baccdf;
+  font-size: .9rem;
+}
+.questionSubmissions[data-complete="true"] { color: #bff9de; }
+.questionSubmissions strong {
+  background: #164437;
+  border-radius: 999px;
+  padding: .2em .65em;
+}

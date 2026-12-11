@@ -77,3 +77,31 @@ test('a complete game supports revisions, manual scoring, lock, and cumulative n
     { name: 'Two', points: 4, rank: 1 }, { name: 'One', points: 4, rank: 2 },
   ]);
 });
+
+test('hosts see complete submitted answers for the current question only', () => {
+  const g = game();
+  assert.equal(triviaHostView(g.state()).questionSubmittedCount, 0);
+  const one = g.join('One'), two = g.join('Two');
+  g.host('start');
+  g.submit(one, ['Queen']);
+  g.submit(two, ['   ']);
+  assert.equal(triviaHostView(g.state()).submittedCount, 2);
+  assert.equal(triviaHostView(g.state()).questionSubmittedCount, 1);
+  assert.equal('questionSubmittedCount' in triviaView(g.state(), one), false);
+
+  g.advance();
+  assert.equal(triviaHostView(g.state()).questionSubmittedCount, 0);
+  g.submit(one, ['Queen', 'MJ']);
+  g.submit(two, ['', 'Michael Jackson']);
+  assert.equal(triviaHostView(g.state()).questionSubmittedCount, 2);
+
+  for (let i = 2; i < 10; i++) g.advance();
+  g.publish();
+  g.host('next');
+  g.advance();
+  g.submit(one, ['Are You Gonna Be My Girl', 'Jet', 'September']);
+  g.submit(two, ['', '', 'September', 'Earth, Wind & Fire']);
+  assert.equal(triviaHostView(g.state()).questionSubmittedCount, 1);
+  g.submit(two, ['', '', 'September', '']);
+  assert.equal(triviaHostView(g.state()).questionSubmittedCount, 0);
+});
