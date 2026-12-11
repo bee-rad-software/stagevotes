@@ -3,9 +3,9 @@ type Round = { title: string; questions: Question[] };
 
 const text = (prompt: string, answer: string, aliases?: string[]): Question => ({ prompt, parts: [{ label: 'Answer', answer, aliases }] });
 const choice = (prompt: string, answer: string, options: string[]): Question => ({ ...text(prompt, answer), options });
-const clip = (n: number, title: string, artist: string, artistAliases?: string[]): Question => ({
+const clip = (n: number, title: string, artist: string, artistAliases?: string[], titleAliases?: string[]): Question => ({
   prompt: `Clip ${n}: Name the song and the artist.`, cue: `${title} — ${artist}`,
-  parts: [{ label: 'Song title', answer: title }, { label: 'Artist', answer: artist, aliases: artistAliases }],
+  parts: [{ label: 'Song title', answer: title, aliases: titleAliases }, { label: 'Artist', answer: artist, aliases: artistAliases }],
 });
 
 export const PUB_TRIVIA: Round[] = [
@@ -15,6 +15,11 @@ export const PUB_TRIVIA: Round[] = [
     text('Which country singer recorded “Jolene”?', 'Dolly Parton', ['Dolly']),
     text('Which duo recorded “Hey Ya!”?', 'OutKast'),
     text('Who sang “Rolling in the Deep”?', 'Adele'),
+    text('Which singer released “Born in the U.S.A.” in 1984?', 'Bruce Springsteen', ['Springsteen']),
+    text('Which British band recorded “Wonderwall”?', 'Oasis'),
+    text('Who released the 2008 hit “Poker Face”?', 'Lady Gaga'),
+    text('Which group recorded “No Scrubs”?', 'TLC'),
+    text('Which country singer released the hit “Friends in Low Places” on the album No Fences?', 'Garth Brooks'),
   ] },
   { title: 'Name That Tune', questions: [
     clip(1, 'Are You Gonna Be My Girl', 'Jet'),
@@ -22,6 +27,11 @@ export const PUB_TRIVIA: Round[] = [
     clip(3, 'Mr. Brightside', 'The Killers', ['Killers']),
     clip(4, 'Before He Cheats', 'Carrie Underwood'),
     clip(5, 'Since U Been Gone', 'Kelly Clarkson'),
+    clip(6, 'Sweet Caroline', 'Neil Diamond'),
+    clip(7, 'I Wanna Dance with Somebody (Who Loves Me)', 'Whitney Houston', [], ['I Wanna Dance with Somebody']),
+    clip(8, 'Man! I Feel Like a Woman!', 'Shania Twain'),
+    clip(9, 'Crazy in Love', 'Beyoncé featuring Jay-Z', ['Beyoncé', 'Beyoncé feat Jay-Z', 'Beyoncé and Jay-Z']),
+    clip(10, 'Tennessee Whiskey', 'Chris Stapleton'),
   ] },
   { title: 'One-Hit Wonders & Signature Hits', questions: [
     choice('Who recorded “Take On Me”?', 'a-ha', ['a-ha', 'Toto', 'A Flock of Seagulls', 'Duran Duran']),
@@ -29,6 +39,11 @@ export const PUB_TRIVIA: Round[] = [
     choice('Who recorded “My Sharona”?', 'The Knack', ['The Cars', 'Cheap Trick', 'The Knack', 'The Romantics']),
     choice('Who recorded “Mambo No. 5 (A Little Bit of…)”?', 'Lou Bega', ['Ricky Martin', 'Lou Bega', 'Shaggy', 'Las Ketchup']),
     choice('Who recorded “Ice Ice Baby”?', 'Vanilla Ice', ['MC Hammer', 'Sir Mix-a-Lot', 'Snow', 'Vanilla Ice']),
+    choice('Who recorded “Tubthumping”?', 'Chumbawamba', ['Blur', 'Chumbawamba', 'Smash Mouth', 'Sugar Ray']),
+    choice('Which duo recorded the 1990s hit “Macarena”?', 'Los del Río', ['Los del Río', 'Los Lobos', 'Las Ketchup', 'Gipsy Kings']),
+    choice('Who recorded the 1985 hit “Walking on Sunshine”?', 'Katrina and the Waves', ['The Bangles', 'The Go-Go’s', 'Katrina and the Waves', 'The B-52s']),
+    choice('Which group recorded “Who Let the Dogs Out”?', 'Baha Men', ['Vengaboys', 'Hanson', 'Aqua', 'Baha Men']),
+    choice('Which band recorded the 1997 hit “MMMBop”?', 'Hanson', ['Hanson', 'Backstreet Boys', '98 Degrees', 'All-4-One']),
   ] },
   { title: 'Music Mix', questions: [
     text('Which band released Rumours, the album that includes “Dreams”?', 'Fleetwood Mac'),
@@ -36,6 +51,11 @@ export const PUB_TRIVIA: Round[] = [
     text('Who wrote and originally recorded “I Will Always Love You”?', 'Dolly Parton', ['Dolly']),
     text('Which Swedish group recorded “Dancing Queen”?', 'ABBA'),
     text('What instrument is Yo-Yo Ma best known for playing?', 'Cello', ['Violoncello']),
+    text('What was the name of Prince’s backing band on Purple Rain?', 'The Revolution', ['Revolution']),
+    text('Which Tennessee city is home to the Grand Ole Opry?', 'Nashville'),
+    text('Who played drums for the Beatles during their first appearance on The Ed Sullivan Show?', 'Ringo Starr', ['Ringo']),
+    text('Which rapper released the soundtrack hit “Lose Yourself”?', 'Eminem', ['Marshall Mathers', 'Slim Shady']),
+    text('Which band opened its 1987 album Appetite for Destruction with “Welcome to the Jungle”?', 'Guns N’ Roses', ['Guns and Roses', 'GNR']),
   ] },
   { title: 'Tiebreaker', questions: [text('What year was Queen’s “Bohemian Rhapsody” first released? Closest year wins among tied teams.', '1975')] },
 ];

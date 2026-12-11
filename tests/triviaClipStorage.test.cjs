@@ -7,12 +7,12 @@ test('saved clips follow the answer key across games and question reorderings', 
   const original = initialTrivia();
   const keys = triviaClipKeys(original);
   const next = structuredClone(original);
-  assert.equal(keys.size, 5);
+  assert.equal(keys.size, 10);
   assert.equal(keys.get('0:0'), undefined);
   next.rounds[1].questions.reverse();
-  assert.equal(triviaClipKeys(next).get('1:4'), keys.get('1:0'));
-  next.rounds[1].questions[4].parts[1].answer = 'Different Artist';
-  assert.notEqual(triviaClipKeys(next).get('1:4'), keys.get('1:0'));
+  assert.equal(triviaClipKeys(next).get('1:9'), keys.get('1:0'));
+  next.rounds[1].questions[9].parts[1].answer = 'Different Artist';
+  assert.notEqual(triviaClipKeys(next).get('1:9'), keys.get('1:0'));
 });
 
 test('only supported audio filename extensions are assigned audio content types', () => {

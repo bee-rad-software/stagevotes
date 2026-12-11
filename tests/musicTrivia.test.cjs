@@ -20,6 +20,7 @@ function game() {
 test('phone and TV do not get the clips, answers, or other teams’ data before the reveal', () => {
   const g = game(), one = g.join('Table One'), two = g.join('Table Two');
   g.host('start');
+  assert.deepEqual(g.state().rounds.map(round => round.questions.length), [10, 10, 10, 10, 1]);
   assert.equal(triviaView(g.state()).questions.length, 1);
   assert.equal(triviaView(g.state()).questions[0].parts[0].answer, undefined);
   g.submit(one, ['Queen']);
@@ -27,7 +28,7 @@ test('phone and TV do not get the clips, answers, or other teams’ data before 
   assert.equal(triviaView(g.state(), one).team.answers[0], 'Queen');
   assert.ok(!JSON.stringify(triviaView(g.state())).includes(one));
   assert.throws(() => g.host('lock'), /every question/);
-  for (let i = 0; i < 4; i++) g.advance();
+  for (let i = 0; i < 9; i++) g.advance();
   g.act({ type: 'question', step: -1 });
   g.submit(one, ['Queen', 'Michael Jackson', 'Dolly', 'Outkast', 'Adele']);
   g.advance();
@@ -43,7 +44,7 @@ test('a complete game supports revisions, manual scoring, lock, and cumulative n
   assert.throws(() => g.join(' one '), /taken/);
   assert.throws(() => g.act({ type: 'start' }, false, one), /before submitting/);
   g.host('start');
-  for (let i = 0; i < 4; i++) g.advance();
+  for (let i = 0; i < 9; i++) g.advance();
   g.submit(one, ['Queen', 'Wrong']);
   g.submit(one, ['Queen', 'Michael J.']);
   g.submit(two, ['Queen', 'MJ']);
@@ -59,7 +60,7 @@ test('a complete game supports revisions, manual scoring, lock, and cumulative n
   assert.equal(triviaView(g.state()).standings[1].rank, 1);
   for (let round = 1; round < 4; round++) {
     g.host('next');
-    for (let i = 0; i < 4; i++) g.advance();
+    for (let i = 0; i < 9; i++) g.advance();
     if (round === 1) {
       g.submit(one, ['Are You Gonna Be My Girl', 'Jet']);
       g.submit(two, ['Are You Gonna Be My Girl', 'Jet']);
