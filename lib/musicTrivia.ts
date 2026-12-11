@@ -1,3 +1,5 @@
+import type { TriviaPackId } from './triviaGameChoices';
+
 export type Question = { prompt: string; options?: string[]; parts: { label: string; answer: string; aliases?: string[] }[]; cue?: string };
 type Round = { title: string; questions: Question[] };
 
@@ -60,12 +62,190 @@ export const PUB_TRIVIA: Round[] = [
   { title: 'Tiebreaker', questions: [text('What year was Queen’s “Bohemian Rhapsody” first released? Closest year wins among tied teams.', '1975')] },
 ];
 
+type TextEntry = [prompt: string, answer: string, aliases?: string[]];
+type ClipEntry = [title: string, artist: string, artistAliases?: string[], titleAliases?: string[]];
+
+function writtenRound(title: string, entries: TextEntry[]): Round {
+  return { title, questions: entries.map(entry => text(...entry)) };
+}
+
+function audioRound(entries: ClipEntry[]): Round {
+  return { title: 'Name That Tune', questions: entries.map((entry, index) => clip(index + 1, ...entry)) };
+}
+
+function tiebreaker(prompt: string, year: string): Round {
+  return { title: 'Tiebreaker', questions: [text(`${prompt} Closest year wins among tied teams.`, year)] };
+}
+
+const EIGHTIES: Round[] = [
+  writtenRound('MTV Era', [
+    ['Who recorded “Girls Just Want to Have Fun”?', 'Cyndi Lauper'],
+    ['Which singer recorded “Like a Virgin”?', 'Madonna'],
+    ['Which band performed “Hungry Like the Wolf”?', 'Duran Duran'],
+    ['Who released “Never Gonna Give You Up”?', 'Rick Astley'],
+    ['Which duo recorded “Sweet Dreams (Are Made of This)”?', 'Eurythmics', ['The Eurythmics']],
+    ['Who recorded “I Think We’re Alone Now” on her 1987 debut album?', 'Tiffany'],
+    ['Which singer released “Straight Up”?', 'Paula Abdul'],
+    ['Which band recorded “Everybody Wants to Rule the World”?', 'Tears for Fears'],
+    ['Who sang lead vocals on “Faith” from the album of the same name?', 'George Michael'],
+    ['Which Australian band recorded “Need You Tonight”?', 'INXS'],
+  ]),
+  audioRound([
+    ['Take On Me', 'a-ha'],
+    ['Africa', 'Toto'],
+    ['Livin’ on a Prayer', 'Bon Jovi'],
+    ['Beat It', 'Michael Jackson', ['MJ']],
+    ['Wake Me Up Before You Go-Go', 'Wham!'],
+    ['Don’t You Want Me', 'The Human League', ['Human League']],
+    ['Don’t You (Forget About Me)', 'Simple Minds', [], ['Don’t You Forget About Me']],
+    ['The Final Countdown', 'Europe', [], ['Final Countdown']],
+    ['Summer of ’69', 'Bryan Adams'],
+    ['Time After Time', 'Cyndi Lauper'],
+  ]),
+  writtenRound('Movie Music', [
+    ['Who sang the title song from the 1984 film Footloose?', 'Kenny Loggins'],
+    ['Who recorded the title song from the original Ghostbusters?', 'Ray Parker Jr.', ['Ray Parker']],
+    ['Which band recorded “Eye of the Tiger” for Rocky III?', 'Survivor'],
+    ['Which band recorded “Take My Breath Away” for Top Gun?', 'Berlin'],
+    ['What 1987 film featured “(I’ve Had) The Time of My Life” in its final dance scene?', 'Dirty Dancing'],
+    ['In which 1985 movie did Marty McFly perform “Johnny B. Goode”?', 'Back to the Future'],
+    ['Who sang “Flashdance... What a Feeling”?', 'Irene Cara'],
+    ['Which band recorded the title song from the 1985 Bond film A View to a Kill?', 'Duran Duran'],
+    ['Who sang “The Power of Love” with the News for Back to the Future?', 'Huey Lewis', ['Huey Lewis and the News']],
+    ['Who sang “9 to 5” for the film of the same name?', 'Dolly Parton'],
+  ]),
+  writtenRound('Rock & Pop Albums', [
+    ['Which Prince album contains “When Doves Cry” and “Let’s Go Crazy”?', 'Purple Rain'],
+    ['Which U2 album contains “With or Without You”?', 'The Joshua Tree', ['Joshua Tree']],
+    ['Which Australian band released Back in Black?', 'AC/DC'],
+    ['What is the title of the 1987 Guns N’ Roses debut album?', 'Appetite for Destruction'],
+    ['Which band released the album Hysteria, home to “Pour Some Sugar on Me”?', 'Def Leppard'],
+    ['Which singer released the album Private Dancer?', 'Tina Turner'],
+    ['Which band released the album Synchronicity?', 'The Police', ['Police']],
+    ['Which singer’s 1984 album contains “Dancing in the Dark”?', 'Bruce Springsteen', ['Springsteen']],
+    ['Which singer released the 1985 debut album featuring “Saving All My Love for You”?', 'Whitney Houston', ['Whitney']],
+    ['Which band released the album 1984, featuring “Jump”?', 'Van Halen'],
+  ]),
+  tiebreaker('In what year was Michael Jackson’s Thriller album first released?', '1982'),
+];
+
+const COUNTRY: Round[] = [
+  writtenRound('Country Legends', [
+    ['Who sang “The Gambler”?', 'Kenny Rogers'],
+    ['Which singer wrote and first recorded “Coat of Many Colors”?', 'Dolly Parton'],
+    ['Who recorded “On the Road Again” for the movie Honeysuckle Rose?', 'Willie Nelson'],
+    ['Who recorded “A Boy Named Sue” live at San Quentin?', 'Johnny Cash'],
+    ['Which singer recorded “Crazy,” written by Willie Nelson?', 'Patsy Cline'],
+    ['Who recorded “Coal Miner’s Daughter”?', 'Loretta Lynn'],
+    ['Which country singer was nicknamed the Possum?', 'George Jones'],
+    ['Who recorded “Mama Tried”?', 'Merle Haggard'],
+    ['Who recorded the country hit “Stand by Your Man”?', 'Tammy Wynette'],
+    ['Who recorded “King of the Road”?', 'Roger Miller'],
+  ]),
+  audioRound([
+    ['Friends in Low Places', 'Garth Brooks'],
+    ['Chattahoochee', 'Alan Jackson'],
+    ['Amarillo by Morning', 'George Strait'],
+    ['Fancy', 'Reba McEntire', ['Reba']],
+    ['Man! I Feel Like a Woman!', 'Shania Twain'],
+    ['Before He Cheats', 'Carrie Underwood'],
+    ['Tennessee Whiskey', 'Chris Stapleton'],
+    ['Save a Horse (Ride a Cowboy)', 'Big & Rich', ['Big and Rich'], ['Save a Horse', 'Ride a Cowboy']],
+    ['Need You Now', 'Lady A', ['Lady Antebellum']],
+    ['Wagon Wheel', 'Darius Rucker'],
+  ]),
+  writtenRound('’90s Country', [
+    ['Which duo released “Boot Scootin’ Boogie”?', 'Brooks & Dunn'],
+    ['Who recorded “Heads Carolina, Tails California”?', 'Jo Dee Messina'],
+    ['Which singer released “Independence Day” on The Way That I Am?', 'Martina McBride'],
+    ['Which trio recorded “Wide Open Spaces”?', 'The Chicks', ['Dixie Chicks', 'The Dixie Chicks', 'Chicks']],
+    ['Who recorded “Achy Breaky Heart”?', 'Billy Ray Cyrus'],
+    ['Who sang “Strawberry Wine” on the album Did I Shave My Legs for This?', 'Deana Carter'],
+    ['Which singer recorded “Any Man of Mine”?', 'Shania Twain'],
+    ['Who first recorded “I Like It, I Love It”?', 'Tim McGraw'],
+    ['Which country singer recorded “Watermelon Crawl”?', 'Tracy Byrd'],
+    ['Which singer recorded “The Night the Lights Went Out in Georgia” on For My Broken Heart?', 'Reba McEntire', ['Reba']],
+  ]),
+  writtenRound('Modern Country', [
+    ['Who released the country song “Follow Your Arrow”?', 'Kacey Musgraves'],
+    ['Which country group recorded “Girl Crush”?', 'Little Big Town'],
+    ['Who released “Springsteen” on the album Chief?', 'Eric Church'],
+    ['Which country singer released “Buy Dirt” as a duet with Luke Bryan?', 'Jordan Davis'],
+    ['Who recorded “If I Didn’t Love You” with Jason Aldean?', 'Carrie Underwood'],
+    ['Which singer released “Fast Car” on his album Gettin’ Old?', 'Luke Combs'],
+    ['Who released “I Remember Everything” with Kacey Musgraves?', 'Zach Bryan'],
+    ['Which country singer recorded “The House That Built Me”?', 'Miranda Lambert'],
+    ['Which duo recorded “Tequila” on their self-titled third album?', 'Dan + Shay', ['Dan and Shay']],
+    ['Who recorded “Somebody Like You” on the album Golden Road?', 'Keith Urban'],
+  ]),
+  tiebreaker('In what year did Taylor Swift release her self-titled debut album?', '2006'),
+];
+
+const BAR_FAVORITES: Round[] = [
+  writtenRound('Pub Singalongs', [
+    ['Which musician recorded “Piano Man”?', 'Billy Joel'],
+    ['Who recorded “Margaritaville”?', 'Jimmy Buffett'],
+    ['Which band originally recorded “American Girl” on its debut album?', 'Tom Petty and the Heartbreakers', ['Tom Petty', 'Tom Petty & the Heartbreakers']],
+    ['Which singer recorded “Brown Eyed Girl”?', 'Van Morrison'],
+    ['Which band released “Come Sail Away”?', 'Styx'],
+    ['Which artist recorded “All Summer Long,” which draws on “Sweet Home Alabama” and “Werewolves of London”?', 'Kid Rock'],
+    ['Which band recorded “We Are the Champions”?', 'Queen'],
+    ['Which country singer released “Red Solo Cup”?', 'Toby Keith'],
+    ['Who recorded “Closing Time” on the album Feeling Strangely Fine?', 'Semisonic'],
+    ['Which duo recorded “I’m Gonna Be (500 Miles)”?', 'The Proclaimers', ['Proclaimers']],
+  ]),
+  audioRound([
+    ['Sweet Caroline', 'Neil Diamond'],
+    ['Mr. Brightside', 'The Killers', ['Killers']],
+    ['Don’t Stop Believin’', 'Journey', [], ['Don’t Stop Believing']],
+    ['Sweet Home Alabama', 'Lynyrd Skynyrd'],
+    ['You Shook Me All Night Long', 'AC/DC'],
+    ['I Love Rock ’n Roll', 'Joan Jett & the Blackhearts', ['Joan Jett', 'Joan Jett and the Blackhearts'], ['I Love Rock and Roll']],
+    ['Jessie’s Girl', 'Rick Springfield'],
+    ['Should I Stay or Should I Go', 'The Clash', ['Clash']],
+    ['Are You Gonna Be My Girl', 'Jet'],
+    ['Santeria', 'Sublime'],
+  ]),
+  writtenRound('Karaoke Crowd-Pleasers', [
+    ['Which singer recorded “I Will Survive”?', 'Gloria Gaynor'],
+    ['Which singer released “Since U Been Gone” on Breakaway?', 'Kelly Clarkson'],
+    ['Who recorded “Total Eclipse of the Heart”?', 'Bonnie Tyler'],
+    ['Which musical movie gave us “You’re the One That I Want”?', 'Grease'],
+    ['Which artist recorded “Believe” on her 1998 album of the same name?', 'Cher'],
+    ['Which singer recorded “Hit Me with Your Best Shot”?', 'Pat Benatar'],
+    ['Which all-female group released the hit “Wannabe”?', 'Spice Girls', ['The Spice Girls']],
+    ['Which duo had a dance hit with “It’s Raining Men”?', 'The Weather Girls', ['Weather Girls']],
+    ['Which singer recorded “Shake It Off” on the album 1989?', 'Taylor Swift'],
+    ['Who recorded the song “What’s Up?” on Bigger, Better, Faster, More!', '4 Non Blondes', ['Four Non Blondes']],
+  ]),
+  writtenRound('Jukebox Rock', [
+    ['Which band recorded “Song 2” on its self-titled 1997 album?', 'Blur'],
+    ['Which band released “Basket Case” on Dookie?', 'Green Day'],
+    ['Which band released “All the Small Things” on Enema of the State?', 'Blink-182', ['Blink One Eighty Two']],
+    ['Which band recorded “Seven Nation Army”?', 'The White Stripes', ['White Stripes']],
+    ['Which band recorded “Learn to Fly”?', 'Foo Fighters', ['The Foo Fighters']],
+    ['Which band recorded “Under the Bridge” on Blood Sugar Sex Magik?', 'Red Hot Chili Peppers', ['RHCP', 'The Red Hot Chili Peppers']],
+    ['Who recorded “Werewolves of London”?', 'Warren Zevon'],
+    ['Who recorded “Rebel Yell” on the album of the same name?', 'Billy Idol'],
+    ['Which band recorded “I Want You to Want Me” on Live at Budokan?', 'Cheap Trick'],
+    ['Which band released “Smells Like Teen Spirit”?', 'Nirvana'],
+  ]),
+  tiebreaker('In what year was Journey’s album Escape, featuring “Don’t Stop Believin’,” first released?', '1981'),
+];
+
+const TRIVIA_PACKS: Record<TriviaPackId, Round[]> = {
+  'music-mix': PUB_TRIVIA,
+  '80s': EIGHTIES,
+  country: COUNTRY,
+  'bar-favorites': BAR_FAVORITES,
+};
+
 type Team = { id: string; name: string; secret: string; sheets: Record<number, string[]>; overrides: Record<number, Record<number, boolean>> };
 export type GameState = {
   round: number; question: number; releasedQuestion: number; phase: 'lobby' | 'open' | 'locked' | 'answers' | 'standings' | 'finished';
   teams: Team[]; rounds: Round[];
 };
-export const initialTrivia = (): GameState => ({ round: 0, question: 0, releasedQuestion: 0, phase: 'lobby', teams: [], rounds: PUB_TRIVIA });
+export const initialTrivia = (pack: TriviaPackId = 'music-mix'): GameState => ({ round: 0, question: 0, releasedQuestion: 0, phase: 'lobby', teams: [], rounds: TRIVIA_PACKS[pack] });
 export const parts = (round: Round) => round.questions.flatMap(q => q.parts);
 const normalize = (s: string) => s.normalize('NFKD').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
 type AnswerPart = Question['parts'][number];

@@ -105,3 +105,22 @@ test('hosts see complete submitted answers for the current question only', () =>
   g.submit(two, ['', '', 'September', '']);
   assert.equal(triviaHostView(g.state()).questionSubmittedCount, 0);
 });
+
+test('each selectable game has a complete and distinct question packet', () => {
+  const { TRIVIA_GAME_CHOICES, isTriviaPackId } = require('../lib/triviaGameChoices.ts');
+  const firstQuestions = new Set();
+
+  for (const { id } of TRIVIA_GAME_CHOICES) {
+    assert.equal(isTriviaPackId(id), true);
+    const state = initialTrivia(id);
+    assert.deepEqual(state.rounds.map(round => round.questions.length), [10, 10, 10, 10, 1]);
+    assert.equal(state.rounds[1].questions.filter(question => question.cue).length, 10);
+    assert.match(state.rounds[4].questions[0].parts[0].answer, /^\d{4}$/);
+    firstQuestions.add(state.rounds[0].questions[0].prompt);
+  }
+
+  assert.equal(firstQuestions.size, TRIVIA_GAME_CHOICES.length);
+  assert.deepEqual(initialTrivia().rounds, initialTrivia('music-mix').rounds);
+  assert.equal(isTriviaPackId('unknown'), false);
+  assert.equal(isTriviaPackId(null), false);
+});

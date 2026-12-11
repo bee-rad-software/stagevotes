@@ -5,11 +5,14 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import SVShell from '@/components/ui/SVShell';
 import { supabase } from '@/lib/supabase';
+import { TRIVIA_GAME_CHOICES, type TriviaPackId } from '@/lib/triviaGameChoices';
 import styles from './trivia.module.css';
 
 export default function TriviaHome() {
   const router = useRouter();
-  const [title, setTitle] = useState('Pub on the Bricks Music Trivia');
+  const [title, setTitle] = useState('');
+  const [pack, setPack] = useState<TriviaPackId>('music-mix');
+  const defaultTitle = TRIVIA_GAME_CHOICES.find(choice => choice.id === pack)?.name ?? 'Music Trivia';
   const [games, setGames] = useState<{ id: string; title: string }[]>([]);
   const [access, setAccess] = useState<'loading' | 'enabled' | 'locked'>('loading');
   const [busy, setBusy] = useState(false);
@@ -37,13 +40,22 @@ export default function TriviaHome() {
     {access === 'enabled' && <form className={styles.card} onSubmit={async e => {
       e.preventDefault(); setBusy(true); setError('');
       try {
-        const { id } = await request('POST', JSON.stringify({ title }));
+        const { id } = await request('POST', JSON.stringify({ title: title.trim() || defaultTitle, pack }));
         router.push(`/trivia/${id}/host`);
       } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
     }}>
       <h2>Start a new game</h2>
-      <p>Four rounds of five questions plus a tiebreaker. Open the TV display and let teams join with one phone per table.</p>
-      <label>Game name<input required maxLength={100} value={title} onChange={e => setTitle(e.target.value)} /></label>
+      <p className={styles.packFormat}>Four rounds of 10 questions, plus a tiebreaker.</p>
+      <fieldset className={styles.packPicker} disabled={busy}>
+        <legend>Choose a game</legend>
+        <div className={styles.packGrid}>{TRIVIA_GAME_CHOICES.map(choice => <label key={choice.id} className={styles.packChoice}>
+          <input type="radio" name="trivia-game" checked={pack === choice.id} onChange={() => setPack(choice.id)} />
+          <span><strong>{choice.name}</strong><small>{choice.description}</small></span>
+        </label>)}</div>
+      </fieldset>
+      <label>Game name <span className={styles.optional}>(optional)</span>
+        <input maxLength={100} value={title} placeholder={defaultTitle} onChange={e => setTitle(e.target.value)} />
+      </label>
       <button disabled={busy} className="sv-btn sv-btn-primary" type="submit">{busy ? 'Creating…' : 'Create game'}</button>
     </form>}
     {access !== 'locked' && error && <p role="alert">{error} <Link href="/login">Host sign-in</Link></p>}
