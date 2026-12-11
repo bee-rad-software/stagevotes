@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { QRCodeSVG } from 'qrcode.react';
+import TriviaAudio from '@/components/trivia/TriviaAudio';
 import { supabase } from '@/lib/supabase';
 import type { triviaHostView, triviaView } from '@/lib/musicTrivia';
 import styles from '../../trivia.module.css';
@@ -142,8 +143,12 @@ export default function TriviaGame() {
   const liveQuestion = data.questions[question];
   const isTie = round === 4;
   const standings = phase === 'standings' || phase === 'finished';
+  const audioCues = host ? (data.packet ?? []).flatMap((r, ri) => r.questions.flatMap((q, qi) =>
+    q.cue ? [{ id: `${ri}:${qi}`, label: `Round ${ri + 1}, clip ${qi + 1}`, title: q.cue }] : []
+  )) : [];
   const hostAction = (type: string, extras: Action = {}) => void send({ type, phase, round, question, ...extras });
-  if (host && print && data.packet) return <main className={styles.print}>
+  return <>
+  {host && print && data.packet && <main className={styles.print}>
     <div className={styles.printButtons}><Button onClick={() => setPrint(false)}>Back to game</Button><Button onClick={() => window.print()}>Print packet</Button></div>
     <article><h1>{data.title} — team answer sheet</h1><p>Team: __________________________________</p>
       {data.packet.map(r => <section key={r.title}><h2>{r.title}</h2><ol>{r.questions.map((q, j) =>
@@ -153,9 +158,9 @@ export default function TriviaGame() {
       {data.packet.map(r => <section key={r.title}><h2>{r.title}</h2><ol>{r.questions.map((q, i) =>
         <li key={i}>{q.prompt} {q.options?.join(' / ')} <strong>{q.parts.map(p => p.answer).join(' · ')}</strong></li>)}</ol></section>)}
     </article>
-  </main>;
+  </main>}
 
-  return <main className={tv ? styles.tv : styles.wrap}>
+  <main hidden={host && print} className={tv ? styles.tv : styles.wrap}>
     {host && <nav className={styles.controls}><Link href="/trivia">← Trivia games</Link>
       <a target="_blank" rel="noreferrer" href={`/trivia/${gameId}/tv`}>Open TV display ↗</a>
       <a target="_blank" rel="noreferrer" href={playerUrl}>Open team page ↗</a>
@@ -175,6 +180,8 @@ export default function TriviaGame() {
       {phase === 'open' && liveQuestion && <><h2>{question + 1} / {data.questionCount}: {liveQuestion.prompt}</h2>
         {!!liveQuestion.options && <p>{liveQuestion.options.join(' · ')}</p>}
         {data.cue && <p><strong>Play clip:</strong> {data.cue}</p>}</>}
+      <TriviaAudio key={gameId} cues={audioCues} lobby={phase === 'lobby'}
+        currentId={!print && phase === 'open' && data.cue ? `${round}:${question}` : null} />
       <div className={styles.controls}>
         {phase === 'lobby' && <Button disabled={busy} onClick={() => hostAction('start')}>Start round 1</Button>}
         {phase === 'open' && <>
@@ -219,5 +226,6 @@ export default function TriviaGame() {
       {q.prompt} <strong>{q.parts.map(p => p.answer).join(' · ')}</strong>
     </li>)}</ol></section>}
     {standings && <section className={styles.card}><h2>{phase === 'finished' ? 'Final standings' : 'Standings'}</h2><Standings data={data.standings} /></section>}
-  </main>;
+  </main>
+  </>;
 }
