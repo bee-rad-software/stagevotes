@@ -14,8 +14,8 @@ type Host = ReturnType<typeof triviaHostView>;
 type State = Public & Partial<Host> & { title: string; revision: number };
 type Action = Record<string, unknown>;
 
-function Button({ children, onClick, disabled = false }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
-  return <button type="button" className="sv-btn sv-btn-secondary" onClick={onClick} disabled={disabled}>{children}</button>;
+function Button({ children, onClick, disabled = false, primary = false }: { children: ReactNode; onClick: () => void; disabled?: boolean; primary?: boolean }) {
+  return <button type="button" className={primary ? 'sv-btn sv-btn-primary' : 'sv-btn sv-btn-secondary'} onClick={onClick} disabled={disabled}>{children}</button>;
 }
 
 function Standings({ data }: { data: Public['standings'] }) {
@@ -142,6 +142,10 @@ export default function TriviaGame() {
   const { phase, round, question } = data;
   const liveQuestion = data.questions[question];
   const isTie = round === 4;
+  const phaseLabel = {
+    lobby: 'Team check-in', open: 'Round open', locked: 'Submissions locked',
+    answers: 'Answers revealed', standings: 'Standings revealed', finished: 'Game complete',
+  }[phase];
   const standings = phase === 'standings' || phase === 'finished';
   const audioCues = host ? (data.packet ?? []).flatMap((r, ri) => r.questions.flatMap((q, qi) =>
     q.cue ? [{ id: `${ri}:${qi}`, label: `Round ${ri + 1}, clip ${qi + 1}`, title: q.cue }] : []
@@ -160,8 +164,8 @@ export default function TriviaGame() {
     </article>
   </main>}
 
-  <main hidden={host && print} className={tv ? styles.tv : styles.wrap}>
-    {host && <nav className={styles.controls}><Link href="/trivia">← Trivia games</Link>
+  <main hidden={host && print} className={host ? styles.host : tv ? styles.tv : styles.wrap}>
+    {host && <nav className={styles.hostNav} aria-label="Trivia tools"><Link href="/trivia">← Trivia games</Link>
       <a target="_blank" rel="noreferrer" href={`/trivia/${gameId}/tv`}>Open TV display ↗</a>
       <a target="_blank" rel="noreferrer" href={playerUrl}>Open team page ↗</a>
       <Button onClick={() => setPrint(true)}>Print backup packet</Button>
@@ -169,44 +173,84 @@ export default function TriviaGame() {
     <p className={styles.kicker}>StageVotes Music Trivia</p><h1>{data.title}</h1>
     {connectionError && <p className={styles.error} role="alert">Connection issue: {connectionError} Retrying…</p>}
     {error && <p className={styles.error} role="alert">{error}</p>}
-    {(host || tv) && phase === 'lobby' && joinUrl && <section className={styles.card}>
+    {tv && phase === 'lobby' && joinUrl && <section className={styles.card}>
       <h2>Scan to join</h2><p>One phone per team.</p>
-      <a className={styles.qr} href={playerUrl}><QRCodeSVG value={joinUrl} size={tv ? 250 : 160} title="Join music trivia" /></a>
+      <a className={styles.qr} href={playerUrl}><QRCodeSVG value={joinUrl} size={250} title="Join music trivia" /></a>
       <p>{data.teamCount} {data.teamCount === 1 ? 'team' : 'teams'} ready</p>
     </section>}
-    {phase !== 'lobby' && <p className={styles.kicker}>{isTie ? 'Tiebreaker' : `Round ${round + 1} of 4 · ${data.roundTitle}`}</p>}
-    {host && <section className={styles.card}>
-      <p>{data.teamCount} teams · {data.submittedCount} submitted this round</p>
-      {phase === 'open' && liveQuestion && <><h2>{question + 1} / {data.questionCount}: {liveQuestion.prompt}</h2>
-        {!!liveQuestion.options && <p>{liveQuestion.options.join(' · ')}</p>}
-        {data.cue && <p><strong>Play clip:</strong> {data.cue}</p>}</>}
-      <TriviaAudio key={gameId} gameId={gameId} cues={audioCues} lobby={phase === 'lobby'}
-        currentId={!print && phase === 'open' && data.cue ? `${round}:${question}` : null} />
-      <div className={styles.controls}>
-        {phase === 'lobby' && <Button disabled={busy} onClick={() => hostAction('start')}>Start round 1</Button>}
-        {phase === 'open' && <>
-          <Button disabled={busy || question === 0} onClick={() => hostAction('question', { step: -1 })}>Previous question</Button>
-          {question + 1 < data.questionCount
-            ? <Button disabled={busy} onClick={() => hostAction('question', { step: 1 })}>Next question</Button>
-            : <Button disabled={busy} onClick={() => hostAction('lock')}>Lock round ({data.submittedCount}/{data.teamCount} submitted)</Button>}
-        </>}
-        {phase === 'locked' && <><Button disabled={busy} onClick={() => hostAction('reopen')}>Reopen submissions</Button>
-          <Button disabled={busy} onClick={() => hostAction('answers')}>Reveal answers on TV</Button></>}
-        {phase === 'answers' && <Button disabled={busy} onClick={() => hostAction('standings')}>Reveal standings on TV</Button>}
-        {phase === 'standings' && <Button disabled={busy} onClick={() => hostAction('next')}>{isTie ? 'Finish game' : round === 3 ? 'Open tiebreaker' : 'Open next round'}</Button>}
-        {phase === 'standings' && round === 3 && <Button disabled={busy} onClick={() => hostAction('finish')}>Finish without tiebreaker</Button>}
-      </div>
-      {phase === 'locked' && <div><h2>{isTie ? 'Tiebreaker submissions' : 'Review answers'}</h2>
-        {!isTie && <p>Automatic marks are shown below. Check an answer to award a point, or uncheck it to remove a point.</p>}
-        {data.review?.map(team => <details key={team.id}><summary>{team.name} · {team.submitted ? 'submitted' : 'no submission'}</summary>
-          <ol>{data.answerKey?.map((answer, i) => <li key={i}>
-            <label className={styles.choice}>{!isTie && <input type="checkbox" checked={team.marks[i]} disabled={busy}
-              onChange={e => hostAction('mark', { teamId: team.id, part: i, correct: e.target.checked })} />}
-              {team.answers[i] || 'Blank'} · Expected: {answer}</label>
+    {!host && phase !== 'lobby' && <p className={styles.kicker}>{isTie ? 'Tiebreaker' : `Round ${round + 1} of 4 · ${data.roundTitle}`}</p>}
+    {host && <div className={styles.hostGrid}>
+      <section className={styles.hostStage} aria-label="Round controls">
+        <header className={styles.stageHeader}>
+          <div>
+            <span className={styles.roundLabel}>{isTie ? 'Bonus round' : `Round ${round + 1} of 4`}</span>
+            <h2>{data.roundTitle}</h2>
+          </div>
+          <span role="status" className={styles.phase} data-phase={phase}>{phaseLabel}</span>
+        </header>
+        {phase === 'lobby' && <p className={styles.stageNote}>Open the TV display for the room and check your audio clips before starting.</p>}
+        {phase === 'open' && liveQuestion && <div className={styles.liveQuestion}>
+          <div className={styles.questionProgress}>
+            <span id="question-progress">Question {question + 1} of {data.questionCount}</span>
+            <progress aria-labelledby="question-progress" value={question + 1} max={data.questionCount} />
+          </div>
+          <h3>{liveQuestion.prompt}</h3>
+          {liveQuestion.options && <ul className={styles.hostOptions}>{liveQuestion.options.map(option => <li key={option}>{option}</li>)}</ul>}
+          {data.cue && <p className={styles.cue}><strong>Audio cue</strong> {data.cue}</p>}
+          {data.packet?.[round]?.questions[question] && <p className={styles.hostAnswer}>
+            <strong>Host answer</strong> {data.packet[round].questions[question].parts.map(part => part.answer).join(' · ')}
+          </p>}
+        </div>}
+        <div className={styles.hostAudio}>
+          <TriviaAudio key={gameId} gameId={gameId} cues={audioCues} lobby={phase === 'lobby'}
+            currentId={!print && phase === 'open' && data.cue ? `${round}:${question}` : null}>
+            {phase !== 'finished' && <div className={styles.hostActions}>
+              {phase === 'lobby' && <Button primary disabled={busy} onClick={() => hostAction('start')}>Start round 1</Button>}
+              {phase === 'open' && <>
+                <Button disabled={busy || question === 0} onClick={() => hostAction('question', { step: -1 })}>Previous question</Button>
+                {question + 1 < data.questionCount
+                  ? <Button primary disabled={busy} onClick={() => hostAction('question', { step: 1 })}>Next question</Button>
+                  : <Button primary disabled={busy} onClick={() => hostAction('lock')}>Lock round ({data.submittedCount}/{data.teamCount} submitted)</Button>}
+              </>}
+              {phase === 'locked' && <><Button disabled={busy} onClick={() => hostAction('reopen')}>Reopen submissions</Button>
+                <Button primary disabled={busy} onClick={() => hostAction('answers')}>Reveal answers on TV</Button></>}
+              {phase === 'answers' && <Button primary disabled={busy} onClick={() => hostAction('standings')}>Reveal standings on TV</Button>}
+              {phase === 'standings' && <Button primary disabled={busy} onClick={() => hostAction('next')}>{isTie ? 'Finish game' : round === 3 ? 'Open tiebreaker' : 'Open next round'}</Button>}
+              {phase === 'standings' && round === 3 && <Button disabled={busy} onClick={() => hostAction('finish')}>Finish without tiebreaker</Button>}
+            </div>}
+            {phase === 'locked' && <div className={styles.hostReview}><h3>{isTie ? 'Tiebreaker submissions' : 'Review answers'}</h3>
+              {!isTie && <p>Automatic marks are shown below. Check an answer to award a point, or uncheck it to remove a point.</p>}
+              {data.review?.map(team => <details key={team.id}><summary>{team.name} · {team.submitted ? 'submitted' : 'no submission'}</summary>
+                <ol>{data.answerKey?.map((answer, i) => <li key={i}>
+                  <label className={styles.choice}>{!isTie && <input type="checkbox" checked={team.marks[i]} disabled={busy}
+                    onChange={e => hostAction('mark', { teamId: team.id, part: i, correct: e.target.checked })} />}
+                    {team.answers[i] || 'Blank'} · Expected: {answer}</label>
+                </li>)}</ol>
+              </details>)}
+            </div>}
+          </TriviaAudio>
+        </div>
+      </section>
+      <aside className={styles.hostRail} aria-label="Game status">
+        <section className={styles.railCard}>
+          <h2>Teams</h2>
+          <div className={styles.metrics}>
+            <div><strong>{data.teamCount}</strong><span>Joined</span></div>
+            {phase !== 'lobby' && <div><strong>{data.submittedCount ?? 0}</strong><span>Submitted</span></div>}
+          </div>
+          {phase === 'lobby' && joinUrl && <div className={styles.hostJoin}>
+            <a className={styles.qr} href={playerUrl}><QRCodeSVG value={joinUrl} size={132} title="Join music trivia" /></a>
+            <p>Scan to join · One phone per team</p>
+          </div>}
+        </section>
+        {data.packet && <section className={styles.railCard}>
+          <h2>Round lineup</h2>
+          <ol className={styles.lineup}>{data.packet.map((item, index) => <li key={item.title} aria-current={index === round && phase !== 'finished' ? 'step' : undefined}>
+            <span>{item.title}</span><small>{item.questions.length} {item.questions.length === 1 ? 'question' : 'questions'}</small>
           </li>)}</ol>
-        </details>)}
-      </div>}
-    </section>}
+        </section>}
+      </aside>
+    </div>}
     {tv && phase === 'open' && liveQuestion && <section className={styles.card}>
       <p>Question {question + 1} of {data.questionCount}</p><h2>{liveQuestion.prompt}</h2>
       {liveQuestion.options && <ul>{liveQuestion.options.map(option => <li key={option}>{option}</li>)}</ul>}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
 
 type Cue = { id: string; label: string; title: string };
@@ -77,8 +77,8 @@ async function libraryRequest(gameId: string, method = 'GET', body?: FormData | 
   return result;
 }
 
-export default function TriviaAudio({ gameId, cues, currentId, lobby }: {
-  gameId: string; cues: Cue[]; currentId: string | null; lobby: boolean;
+export default function TriviaAudio({ gameId, cues, currentId, lobby, children }: {
+  gameId: string; cues: Cue[]; currentId: string | null; lobby: boolean; children: ReactNode;
 }) {
   const [files, setFiles] = useState<Record<string, { file: File; version: number }>>({});
   const [error, setError] = useState('');
@@ -129,6 +129,7 @@ export default function TriviaAudio({ gameId, cues, currentId, lobby }: {
     {currentId && (active
       ? <ClipPlayer key={`${currentId}:${local?.version ?? 'saved'}`} source={active} />
       : <p>No file selected for this question. Add it in Audio setup or play it from your own player.</p>)}
+    {children}
     {!!cues.length && <details open={lobby || undefined}>
       <summary>Audio setup · {cues.filter(cue => files[cue.id] || library?.clips[cue.id]).length}/{cues.length} clips ready</summary>
       <p>Save short clips you’re authorized to use once per venue. Matching questions load them automatically in future games. Local selections play without uploading and reset on refresh.</p>
