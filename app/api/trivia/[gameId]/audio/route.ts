@@ -21,9 +21,12 @@ async function handle(request: Request, { params }: Context) {
       .order('name');
     if (venueResponse.error) throw venueResponse.error;
     const venues = venueResponse.data ?? [];
+    const state = game.data.state as GameState;
+    const venueLocked = state.rotationVenueLocked === true;
     let venueId: string | null = game.data.venue_id;
-    if (!venueId && venues.length === 1) venueId = venues[0].id;
+    if (!venueLocked && !venueId && venues.length === 1) venueId = venues[0].id;
     if (request.method === 'PATCH') {
+      if (venueLocked) return json({ error: 'Create a new game to choose a different venue.' }, 409);
       const selected = (await request.json())?.venueId;
       if (typeof selected !== 'string' || !venues.some(v => v.id === selected)) return json({ error: 'Choose a venue from this account.' }, 400);
       const update = db.from('music_trivia_games').update({ venue_id: selected }).eq('id', gameId).eq('account_id', account.id);
@@ -33,7 +36,7 @@ async function handle(request: Request, { params }: Context) {
       venueId = result.data.venue_id;
     }
     if (!venues.some(v => v.id === venueId)) venueId = null;
-    const keys = triviaClipKeys(game.data.state as GameState);
+    const keys = triviaClipKeys(state);
     const bucket = db.storage.from('venue-trivia-audio');
 
     if (request.method === 'POST') {
@@ -70,7 +73,7 @@ async function handle(request: Request, { params }: Context) {
         if (url) clips[cue] = url;
       }
     }
-    return json({ venues, venueId, clips });
+    return json({ venues, venueId, venueLocked, clips });
   } catch (error) {
     return json({ error: error instanceof AuthError ? error.message : 'Venue audio is unavailable. You can still play local files.' },
       error instanceof AuthError ? error.status : 500);

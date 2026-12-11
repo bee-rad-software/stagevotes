@@ -63,7 +63,7 @@ function ClipPlayer({ source }: { source: File | string }) {
   </>;
 }
 
-type Library = { venues: { id: string; name: string }[]; venueId: string | null; clips: Record<string, string> };
+type Library = { venues: { id: string; name: string }[]; venueId: string | null; venueLocked?: boolean; clips: Record<string, string> };
 
 async function libraryRequest(gameId: string, method = 'GET', body?: FormData | string, signal?: AbortSignal) {
   const { data: { session } } = await supabase.auth.getSession();
@@ -133,7 +133,8 @@ export default function TriviaAudio({ gameId, cues, currentId, lobby, children }
     {!!cues.length && <details open={lobby || undefined}>
       <summary>Audio setup · {cues.filter(cue => files[cue.id] || library?.clips[cue.id]).length}/{cues.length} clips ready</summary>
       <p>Save short clips you’re authorized to use once per venue. Matching questions load them automatically in future games. Local selections play without uploading and reset on refresh.</p>
-      {library && (library.venues.length ? <label>Venue
+      {library && (library.venueLocked ? <p>{library.venues.find(venue => venue.id === library.venueId)?.name
+        ?? 'No venue selected for this game. You can still play local clips.'}</p> : library.venues.length ? <label>Venue
         <select value={library.venueId ?? ''} disabled={busy} onChange={event => void changeVenue(event.target.value)}>
           <option value="" disabled>Select a venue</option>
           {library.venues.map(venue => <option key={venue.id} value={venue.id}>{venue.name}</option>)}
