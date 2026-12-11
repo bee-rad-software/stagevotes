@@ -180,7 +180,7 @@ export default function TriviaGame() {
       {phase === 'open' && liveQuestion && <><h2>{question + 1} / {data.questionCount}: {liveQuestion.prompt}</h2>
         {!!liveQuestion.options && <p>{liveQuestion.options.join(' · ')}</p>}
         {data.cue && <p><strong>Play clip:</strong> {data.cue}</p>}</>}
-      <TriviaAudio key={gameId} cues={audioCues} lobby={phase === 'lobby'}
+      <TriviaAudio key={gameId} gameId={gameId} cues={audioCues} lobby={phase === 'lobby'}
         currentId={!print && phase === 'open' && data.cue ? `${round}:${question}` : null} />
       <div className={styles.controls}>
         {phase === 'lobby' && <Button disabled={busy} onClick={() => hostAction('start')}>Start round 1</Button>}

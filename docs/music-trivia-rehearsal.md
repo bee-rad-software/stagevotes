@@ -26,3 +26,7 @@ set complimentary_until = excluded.complimentary_until;
 ```
 
 For paid access, create a separate recurring Music Trivia price in Stripe that matches the base plan's billing interval. Set its price ID in Vercel's `STRIPE_MUSIC_TRIVIA_PRICE_IDS` (comma-separated for multiple prices) and deploy before adding the item. After agreeing the price and proration with a customer, add the price as an item on the customer's **existing** StageVotes subscription and leave the base item in place. Stripe's existing subscription webhook enables access after sync and removes paid access when the item or eligible subscription is gone. Remove only the trivia item when the customer cancels trivia. Checkout and cancellation of the add-on are managed by StageVotes staff for this version.
+
+### Save audio for future games
+
+In **Audio setup**, choose the venue, select an audio file for a cue, and click **Save to venue**. Upload clips up to 4 MB in a supported format such as MP3. Future games at the same venue load saved audio for matching song and artist answers, including on another host computer. Accounts with one venue use it automatically. Local files remain available for one-time playback or clips too large to save. For deployment, apply `20261211180000_venue_trivia_clips.sql` first.
