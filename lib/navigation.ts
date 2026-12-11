@@ -1,5 +1,6 @@
 import {
   Trophy,
+  Music2,
   LayoutDashboard,
   QrCode,
   ChartColumn,
@@ -32,6 +33,7 @@ export const navigation = [
         label: 'Leagues',
         href: '/league-director',
       },
+      { label: 'Music Trivia', href: '/trivia', icon: Music2 },
     ],
   },
   {
