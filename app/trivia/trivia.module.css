@@ -15,11 +15,6 @@
 .choice input { width: 20px; height: 20px; margin: 0; flex: none; }
 .table { border-collapse: collapse; width: 100%; text-align: left; }
 .table th, .table td { border-bottom: 1px solid #475569; padding: .45em; overflow-wrap: anywhere; }
-.tv { min-height: 100vh; padding: clamp(18px, 5vw, 70px); color: white; background: radial-gradient(ellipse at top right, #213457, #080f20 70%); font-size: clamp(18px, 2.4vw, 42px); }
-.tv h1 { font-size: clamp(32px, 5vw, 85px); line-height: 1.05; margin: .25em 0; }
-.tv h2 { font-size: clamp(26px, 3.7vw, 62px); line-height: 1.1; }
-.tv .card { margin: .6em 0; }
-.tv ol li { margin: .35em 0; }
 .print { padding: 20px; max-width: 900px; margin: auto; background: white; color: black; }
 .printButtons { display: flex; gap: 12px; }
 .print h2 { margin: .4em 0 .1em; }

@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { QRCodeSVG } from 'qrcode.react';
 import TriviaAudio from '@/components/trivia/TriviaAudio';
+import TriviaTv from '@/components/trivia/TriviaTv';
 import { supabase } from '@/lib/supabase';
 import type { triviaHostView, triviaView } from '@/lib/musicTrivia';
 import styles from '../../trivia.module.css';
@@ -139,6 +140,7 @@ export default function TriviaGame() {
 
   if (!host && !tv && view !== 'play') return <main className={styles.wrap}>Trivia page not found.</main>;
   if (!data) return <main className={styles.wrap}><p role="status">{connectionError || 'Loading music trivia…'}</p>{host && <Link href="/login">Host sign-in</Link>}</main>;
+  if (tv) return <TriviaTv data={data} joinUrl={joinUrl} connectionError={connectionError} />;
   const { phase, round, question } = data;
   const liveQuestion = data.questions[question];
   const isTie = round === 4;
@@ -164,7 +166,7 @@ export default function TriviaGame() {
     </article>
   </main>}
 
-  <main hidden={host && print} className={host ? styles.host : tv ? styles.tv : styles.wrap}>
+  <main hidden={host && print} className={host ? styles.host : styles.wrap}>
     {host && <nav className={styles.hostNav} aria-label="Trivia tools"><Link href="/trivia">← Trivia games</Link>
       <a target="_blank" rel="noreferrer" href={`/trivia/${gameId}/tv`}>Open TV display ↗</a>
       <a target="_blank" rel="noreferrer" href={playerUrl}>Open team page ↗</a>
@@ -173,11 +175,6 @@ export default function TriviaGame() {
     <p className={styles.kicker}>StageVotes Music Trivia</p><h1>{data.title}</h1>
     {connectionError && <p className={styles.error} role="alert">Connection issue: {connectionError} Retrying…</p>}
     {error && <p className={styles.error} role="alert">{error}</p>}
-    {tv && phase === 'lobby' && joinUrl && <section className={styles.card}>
-      <h2>Scan to join</h2><p>One phone per team.</p>
-      <a className={styles.qr} href={playerUrl}><QRCodeSVG value={joinUrl} size={250} title="Join music trivia" /></a>
-      <p>{data.teamCount} {data.teamCount === 1 ? 'team' : 'teams'} ready</p>
-    </section>}
     {!host && phase !== 'lobby' && <p className={styles.kicker}>{isTie ? 'Tiebreaker' : `Round ${round + 1} of 4 · ${data.roundTitle}`}</p>}
     {host && <div className={styles.hostGrid}>
       <section className={styles.hostStage} aria-label="Round controls">
@@ -251,12 +248,7 @@ export default function TriviaGame() {
         </section>}
       </aside>
     </div>}
-    {tv && phase === 'open' && liveQuestion && <section className={styles.card}>
-      <p>Question {question + 1} of {data.questionCount}</p><h2>{liveQuestion.prompt}</h2>
-      {liveQuestion.options && <ul>{liveQuestion.options.map(option => <li key={option}>{option}</li>)}</ul>}
-    </section>}
-    {tv && phase === 'locked' && <section className={styles.card}><h2>Round locked</h2><p>Your host is reviewing answers.</p></section>}
-    {!tv && !host && (data.team
+    {!host && (data.team
       ? phase === 'lobby' ? <p>You’re in as <strong>{data.team.name}</strong>. Keep this page open.</p>
       : ['open','locked'].includes(phase) && <AnswerSheet key={round} draftKey={`${key}:${round}:draft`} data={data} busy={busy}
           submit={answers => send({ type: 'submit', round, answers })} />
