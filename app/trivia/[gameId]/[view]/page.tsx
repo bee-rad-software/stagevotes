@@ -152,7 +152,7 @@ export default function TriviaGame() {
           </p>}
         </div>}
         <div className={styles.hostAudio}>
-          <TriviaAudio key={gameId} gameId={gameId} cues={audioCues} lobby={phase === 'lobby'}
+          <TriviaAudio key={gameId} gameId={gameId} cues={audioCues} lobby={phase === 'lobby'} backgroundBlocked={print} finished={phase === 'finished'}
             currentId={!print && phase === 'open' && data.cue ? `${round}:${question}` : null}>
             {phase !== 'finished' && <div className={styles.hostActions}>
               {phase === 'lobby' && <Button primary disabled={busy} onClick={() => hostAction('start')}>Start round 1</Button>}

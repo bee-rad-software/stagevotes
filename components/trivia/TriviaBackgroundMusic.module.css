@@ -1,0 +1,17 @@
+.music {
+  padding: 12px 14px;
+  border: 1px solid #34425a;
+  border-radius: 10px;
+  background: #0b1424;
+  min-width: 0;
+}
+.heading, .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.heading h3 { margin: 0; font-size: 1rem; }
+.heading span { color: #baccdf; overflow-wrap: anywhere; font-size: .85rem; }
+.controls { margin-top: 8px; }
+.controls label { color: #d6e3f2; font-size: .85rem; }
+.controls input[type="file"] { max-width: 100%; }
+.volume { display: flex; align-items: center; gap: 6px; }
+.volume input { width: 100px; accent-color: #5dd8fa; }
+.music p { margin: 6px 0 0; color: #baccdf; font-size: .85rem; }
+.music p:empty { display: none; }
