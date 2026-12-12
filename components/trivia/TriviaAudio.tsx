@@ -1,13 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
+import TriviaBackgroundMusic, { isTriviaAudioFile, triviaAudioAccept } from './TriviaBackgroundMusic';
 
 type Cue = { id: string; label: string; title: string };
 
-const audioExtensions = /\.(mp3|wav|m4a|aac|ogg|opus|flac|webm|aiff?)$/i;
-
-function ClipPlayer({ source }: { source: File | string }) {
+function ClipPlayer({ source, onActive }: { source: File | string; onActive: (active: boolean) => void }) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const request = useRef(0);
   const [playing, setPlaying] = useState(false);
@@ -22,20 +21,24 @@ function ClipPlayer({ source }: { source: File | string }) {
       element.pause();
       element.removeAttribute('src');
       element.load();
+      onActive(false);
       if (typeof source !== 'string') URL.revokeObjectURL(url);
     };
-  }, [source]);
+  }, [source, onActive]);
 
   async function play() {
     const element = audio.current;
     if (!element) return;
     const attempt = ++request.current;
     setError('');
+    onActive(true);
     try {
       element.currentTime = 0;
       await element.play();
     } catch {
       if (attempt === request.current) {
+        onActive(false);
+        setPlaying(false);
         setError('Could not play this file. Try a local MP3 or WAV.');
       }
     }
@@ -48,12 +51,19 @@ function ClipPlayer({ source }: { source: File | string }) {
     element.pause();
     element.currentTime = 0;
     setPlaying(false);
+    onActive(false);
   }
 
   return <>
     <audio ref={audio} preload="metadata" onPlaying={() => setPlaying(true)}
-      onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
-      onError={() => { if (audio.current?.hasAttribute('src')) setError('Could not load this audio file. Try an MP3 or WAV.'); }} />
+      onPause={() => { if (audio.current?.paused) { setPlaying(false); onActive(false); } }}
+      onEnded={() => { setPlaying(false); onActive(false); }}
+      onError={() => {
+        if (!audio.current?.hasAttribute('src')) return;
+        setPlaying(false);
+        onActive(false);
+        setError('Could not load this audio file. Try an MP3 or WAV.');
+      }} />
     <p>{typeof source === 'string' ? 'Playing from the venue library' : `Selected file: ${source.name}`}</p>
     <button type="button" className="sv-btn sv-btn-primary" onClick={() => void play()}>
       {playing ? 'Restart clip' : 'Play clip'}
@@ -77,9 +87,15 @@ async function libraryRequest(gameId: string, method = 'GET', body?: FormData | 
   return result;
 }
 
-export default function TriviaAudio({ gameId, cues, currentId, lobby, children }: {
-  gameId: string; cues: Cue[]; currentId: string | null; lobby: boolean; children: ReactNode;
+export default function TriviaAudio({ gameId, cues, currentId, lobby, backgroundBlocked, finished, children }: {
+  gameId: string; cues: Cue[]; currentId: string | null; lobby: boolean; backgroundBlocked: boolean; finished: boolean; children: ReactNode;
 }) {
+  const background = useRef<HTMLAudioElement>(null);
+  const [clipActive, setClipActive] = useState(false);
+  const onClipActive = useCallback((active: boolean) => {
+    if (active) background.current?.pause();
+    setClipActive(active);
+  }, []);
   const [files, setFiles] = useState<Record<string, { file: File; version: number }>>({});
   const [error, setError] = useState('');
   const [library, setLibrary] = useState<Library | null>(null);
@@ -126,8 +142,9 @@ export default function TriviaAudio({ gameId, cues, currentId, lobby, children }
   const active = local?.file ?? (currentId ? library?.clips[currentId] : undefined);
 
   return <>
+    {!finished && <TriviaBackgroundMusic audio={background} blocked={clipActive || backgroundBlocked} />}
     {currentId && (active
-      ? <ClipPlayer key={`${currentId}:${local?.version ?? 'saved'}`} source={active} />
+      ? <ClipPlayer key={`${currentId}:${local?.version ?? 'saved'}`} source={active} onActive={onClipActive} />
       : <p>No file selected for this question. Add it in Audio setup or play it from your own player.</p>)}
     {children}
     {!!cues.length && <details open={lobby || undefined}>
@@ -147,12 +164,12 @@ export default function TriviaAudio({ gameId, cues, currentId, lobby, children }
         {cues.map(cue => <li key={cue.id}>
           {library?.clips[cue.id] && <p><strong>Saved at this venue</strong></p>}
           <label>{cue.label}: {cue.title}
-            <input type="file" disabled={busy} accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.opus,.flac,.webm,.aiff"
+            <input type="file" disabled={busy} accept={triviaAudioAccept}
               onChange={event => {
                 const file = event.currentTarget.files?.[0];
                 event.currentTarget.value = '';
                 if (!file) return;
-                if (!file.size || (!file.type.startsWith('audio/') && !audioExtensions.test(file.name))) {
+                if (!isTriviaAudioFile(file)) {
                   setError('Choose a non-empty audio file such as MP3 or WAV.');
                   return;
                 }
