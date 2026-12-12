@@ -13,6 +13,8 @@ export default function TriviaHome() {
   const [title, setTitle] = useState('');
   const [pack, setPack] = useState<TriviaPackId>('music-mix');
   const defaultTitle = TRIVIA_GAME_CHOICES.find(choice => choice.id === pack)?.name ?? 'Music Trivia';
+  const [venues, setVenues] = useState<{ id: string; name: string }[]>([]);
+  const [venueId, setVenueId] = useState('');
   const [games, setGames] = useState<{ id: string; title: string }[]>([]);
   const [access, setAccess] = useState<'loading' | 'enabled' | 'locked'>('loading');
   const [busy, setBusy] = useState(false);
@@ -29,7 +31,15 @@ export default function TriviaHome() {
     if (!response.ok) throw Error(result.error);
     return result;
   }
-  useEffect(() => { void request('GET').then(result => { setGames(result.games); setAccess('enabled'); }).catch(e => setError(e.message)); }, []);
+  useEffect(() => {
+    void request('GET').then(result => {
+      const availableVenues = result.venues ?? [];
+      setGames(result.games);
+      setVenues(availableVenues);
+      if (availableVenues.length === 1) setVenueId(availableVenues[0].id);
+      setAccess('enabled');
+    }).catch(e => setError(e.message));
+  }, []);
   return <SVShell title="Music trivia"><div className={styles.wrap}>
     <h1>Music trivia</h1>
     {access === 'locked' && <section className={styles.card}>
@@ -40,12 +50,18 @@ export default function TriviaHome() {
     {access === 'enabled' && <form className={styles.card} onSubmit={async e => {
       e.preventDefault(); setBusy(true); setError('');
       try {
-        const { id } = await request('POST', JSON.stringify({ title: title.trim() || defaultTitle, pack }));
+        const { id } = await request('POST', JSON.stringify({ title: title.trim() || defaultTitle, pack, venueId: venueId || null }));
         router.push(`/trivia/${id}/host`);
       } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
     }}>
       <h2>Start a new game</h2>
-      <p className={styles.packFormat}>Four rounds of 10 questions, plus a tiebreaker.</p>
+      <p className={styles.packFormat}>Four rounds of 10 questions, plus a tiebreaker. Questions rotate based on recent games at the venue.</p>
+      {venues.length > 0 && <label>Venue
+        <select className={styles.venueSelect} required value={venueId} onChange={event => setVenueId(event.target.value)} disabled={busy}>
+          <option value="" disabled>Choose a venue</option>
+          {venues.map(venue => <option key={venue.id} value={venue.id}>{venue.name}</option>)}
+        </select>
+      </label>}
       <fieldset className={styles.packPicker} disabled={busy}>
         <legend>Choose a game</legend>
         <div className={styles.packGrid}>{TRIVIA_GAME_CHOICES.map(choice => <label key={choice.id} className={styles.packChoice}>
@@ -56,7 +72,7 @@ export default function TriviaHome() {
       <label>Game name <span className={styles.optional}>(optional)</span>
         <input maxLength={100} value={title} placeholder={defaultTitle} onChange={e => setTitle(e.target.value)} />
       </label>
-      <button disabled={busy} className="sv-btn sv-btn-primary" type="submit">{busy ? 'Creating…' : 'Create game'}</button>
+      <button disabled={busy || (venues.length > 0 && !venueId)} className="sv-btn sv-btn-primary" type="submit">{busy ? 'Creating…' : 'Create game'}</button>
     </form>}
     {access !== 'locked' && error && <p role="alert">{error} <Link href="/login">Host sign-in</Link></p>}
     {access === 'enabled' && !!games.length && <section className={styles.card}><h2>Recent games</h2>

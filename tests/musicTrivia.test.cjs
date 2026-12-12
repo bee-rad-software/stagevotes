@@ -124,3 +124,28 @@ test('each selectable game has a complete and distinct question packet', () => {
   assert.equal(isTriviaPackId('unknown'), false);
   assert.equal(isTriviaPackId(null), false);
 });
+
+test('each theme can run consecutive games at the same venue without repeating a question', () => {
+  const { TRIVIA_GAME_CHOICES } = require('../lib/triviaGameChoices.ts');
+  const { TRIVIA_ROTATION_BANKS } = require('../lib/triviaRotationBank.ts');
+  const { rotateTrivia } = require('../lib/triviaRotation.ts');
+  const keys = state => state.rounds.flatMap(round => round.questions.map(question => question.cue || question.prompt));
+
+  for (const { id } of TRIVIA_GAME_CHOICES) {
+    const original = initialTrivia(id);
+    const history = [original.rounds];
+    let previous = original;
+    for (let game = 0; game < 5; game++) {
+      const next = rotateTrivia(original, TRIVIA_ROTATION_BANKS[id], history);
+      assert.deepEqual(next.rounds.map(round => round.questions.length), [10, 10, 10, 10, 1], id);
+      assert.equal(next.rounds[1].questions.every(question => question.cue), true);
+      assert.equal(new Set(keys(next)).size, 41, id);
+      assert.deepEqual(keys(next).filter(key => keys(previous).includes(key)), [], id);
+      assert.equal(next.rotationVenueLocked, true);
+      history.unshift(next.rounds);
+      previous = next;
+    }
+    // A different venue with no history can still draw the original questions.
+    assert.deepEqual(keys(rotateTrivia(original, TRIVIA_ROTATION_BANKS[id], [])), keys(original), id);
+  }
+});
