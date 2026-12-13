@@ -76,3 +76,5 @@
 .scores :is(th, td):last-child { text-align: right; white-space: nowrap; }
 .scores tr[data-team="true"] { background: #3d2c47; color: var(--gold); }
 .scores td span { display: block; font-size: .75rem; }
+
+.roundScoring { margin: -4px 0 12px; color: var(--muted); font-size: .875rem; }

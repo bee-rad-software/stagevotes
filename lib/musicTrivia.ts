@@ -1,7 +1,7 @@
 import type { TriviaPackId } from './triviaGameChoices';
 
 export type Question = { prompt: string; options?: string[]; parts: { label: string; answer: string; aliases?: string[] }[]; cue?: string };
-type Round = { title: string; questions: Question[] };
+type Round = { title: string; questions: Question[]; pointsPerAnswer?: number };
 
 const text = (prompt: string, answer: string, aliases?: string[]): Question => ({ prompt, parts: [{ label: 'Answer', answer, aliases }] });
 const choice = (prompt: string, answer: string, options: string[]): Question => ({ ...text(prompt, answer), options });
@@ -459,10 +459,10 @@ const TRIVIA_PACKS: Record<TriviaPackId, Round[]> = {
   'bar-favorites': BAR_FAVORITES,
 };
 
-type Team = { id: string; name: string; secret: string; sheets: Record<number, string[]>; overrides: Record<number, Record<number, boolean>> };
+type Team = { id: string; name: string; secret: string; sheets: Record<number, string[]>; overrides: Record<number, Record<number, boolean>>; answerOrder?: Record<number, Record<number, number>> };
 export type GameState = {
   round: number; question: number; releasedQuestion: number; phase: 'lobby' | 'open' | 'locked' | 'answers' | 'standings' | 'finished';
-  teams: Team[]; rounds: Round[]; rotationVenueLocked?: boolean; answerPage?: number;
+  teams: Team[]; rounds: Round[]; rotationVenueLocked?: boolean; answerPage?: number; speedBonus?: number; submissionSequence?: number;
 };
 export const initialTrivia = (pack: TriviaPackId = 'music-mix'): GameState => ({ round: 0, question: 0, releasedQuestion: 0, phase: 'lobby', teams: [], rounds: TRIVIA_PACKS[pack] });
 export const parts = (round: Round) => round.questions.flatMap(q => q.parts);
@@ -549,8 +549,58 @@ export function applyTriviaAction(game: GameState, action: Record<string, unknow
   const submitted = action.answers;
   const released = questions.slice(0, game.releasedQuestion + 1).flatMap(q => q.parts).length;
   if (submitted.length > released || submitted.some(a => typeof a !== 'string' || a.length > 100)) fail('Invalid answer sheet.');
-  team.sheets[round] = parts(game.rounds[round]).map((_, i) => submitted[i]?.trim() || '');
+  const answers = parts(game.rounds[round]).map((_, i) => submitted[i]?.trim() || '');
+  if (game.speedBonus && round < game.rounds.length - 1) {
+    next.submissionSequence = (game.submissionSequence ?? 0) + 1;
+    const order = ((team.answerOrder ??= {})[round] ??= {});
+    const previous = team.sheets[round] ?? [];
+    let offset = 0;
+    questions.forEach((question, index) => {
+      const start = offset;
+      offset += question.parts.length;
+      const fields = answers.slice(start, offset);
+      if (!fields.every(answer => normalize(answer))) {
+        delete order[index];
+      } else if (order[index] === undefined || fields.some((answer, i) => normalize(answer) !== normalize(previous[start + i] ?? ''))) {
+        order[index] = next.submissionSequence!;
+      }
+    });
+  }
+  team.sheets[round] = answers;
   return { next };
+}
+
+function triviaScores(game: GameState) {
+  const scores = game.teams.map(() => ({ points: 0, speedPoints: 0 }));
+  const rounds = game.rounds.slice(0, Math.min(game.round + 1, game.rounds.length - 1));
+
+  rounds.forEach((round, ri) => {
+    const teamMarks = game.teams.map(team => marks(game, team, ri));
+    teamMarks.forEach((marks, index) => {
+      scores[index].points += marks.filter(Boolean).length * (round.pointsPerAnswer ?? 1);
+    });
+    if (!game.speedBonus) return;
+
+    let offset = 0;
+    round.questions.forEach((question, qi) => {
+      const start = offset;
+      offset += question.parts.length;
+      let earliest = Infinity;
+      let winner = -1;
+      game.teams.forEach((team, ti) => {
+        const order = team.answerOrder?.[ri]?.[qi];
+        if (order !== undefined && order < earliest && teamMarks[ti].slice(start, offset).every(Boolean)) {
+          earliest = order;
+          winner = ti;
+        }
+      });
+      if (winner >= 0) {
+        scores[winner].points += game.speedBonus!;
+        scores[winner].speedPoints += game.speedBonus!;
+      }
+    });
+  });
+  return scores;
 }
 
 export function triviaView(game: GameState, secret = '') {
@@ -562,13 +612,16 @@ export function triviaView(game: GameState, secret = '') {
   const last = game.rounds.length - 1;
   const tieAnswer = Number(game.rounds[last].questions[0].parts[0].answer);
   const distance = (answer = '') => /^\d{4}$/.test(answer) ? Math.abs(Number(answer) - tieAnswer) : Infinity;
-  const ranked = game.teams.map(t => ({
+  const scores = showStandings ? triviaScores(game) : [];
+  const ranked = showStandings ? game.teams.map((t, index) => ({
     name: t.name,
-    points: game.rounds.slice(0, Math.min(round + 1, last)).reduce((sum, _, i) => sum + marks(game, t, i).filter(Boolean).length, 0),
+    ...scores[index],
     distance: round === last ? distance(t.sheets[last]?.[0]) : Infinity,
-  })).sort((a, b) => b.points - a.points || a.distance - b.distance || a.name.localeCompare(b.name));
+  })).sort((a, b) => b.points - a.points || a.distance - b.distance || a.name.localeCompare(b.name)) : [];
   return {
     round, question, phase, roundTitle: current.title, questionCount: current.questions.length, teamCount: game.teams.length,
+    pointsPerAnswer: round === last ? 0 : current.pointsPerAnswer ?? 1,
+    speedBonus: round === last ? 0 : game.speedBonus ?? 0,
     answerPage: phase === 'answers' ? game.answerPage ?? 0 : 0,
     answerPageSize: ANSWER_PAGE_SIZE,
     team: team ? { name: team.name, answers: team.sheets[round] || null } : null,
@@ -578,6 +631,7 @@ export function triviaView(game: GameState, secret = '') {
     })),
     standings: showStandings ? ranked.map(entry => ({
       name: entry.name, points: entry.points,
+      ...(game.speedBonus ? { speedPoints: entry.speedPoints } : {}),
       rank: ranked.findIndex(other => other.points === entry.points && other.distance === entry.distance) + 1,
     })) : [],
   };

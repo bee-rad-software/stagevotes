@@ -141,7 +141,7 @@ export default function TriviaGame() {
         {phase === 'lobby' && <p className={styles.stageNote}>Open the TV display for the room and check your audio clips before starting.</p>}
         {phase === 'open' && liveQuestion && <div className={styles.liveQuestion}>
           <div className={styles.questionProgress}>
-            <span id="question-progress">Question {question + 1} of {data.questionCount}</span>
+            <span id="question-progress">Question {question + 1} of {data.questionCount}{data.pointsPerAnswer > 1 && ` · ${data.pointsPerAnswer} points per correct answer`}{data.speedBonus > 0 && ` · +${data.speedBonus} for first correct`}</span>
             <progress aria-labelledby="question-progress" value={question + 1} max={data.questionCount} />
           </div>
           {data.questionSubmittedCount !== undefined && <p className={styles.questionSubmissions} data-complete={allTeamsAnswered} role="status">
@@ -213,7 +213,7 @@ export default function TriviaGame() {
         {data.packet && <section className={styles.railCard}>
           <h2>Round lineup</h2>
           <ol className={styles.lineup}>{data.packet.map((item, index) => <li key={item.title} aria-current={index === round && phase !== 'finished' ? 'step' : undefined}>
-            <span>{item.title}</span><small>{item.questions.length} {item.questions.length === 1 ? 'question' : 'questions'}</small>
+            <span>{item.title}</span><small>{item.questions.length} {item.questions.length === 1 ? 'question' : 'questions'}{item.pointsPerAnswer === 2 && ' · Double points'}</small>
           </li>)}</ol>
         </section>}
       </aside>

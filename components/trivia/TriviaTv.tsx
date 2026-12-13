@@ -52,7 +52,7 @@ function Scoreboard({ standings, finished }: { standings: TvState['standings']; 
     {teams.length > 0 && <table className={styles.scores} aria-label={finished ? 'Final standings' : 'Current standings'}>
       <thead><tr><th scope="col">Place</th><th scope="col">Team</th><th scope="col">Points</th></tr></thead>
       <tbody>{teams.slice(offset, offset + TEAMS_PER_PAGE).map(team => <tr key={team.name} data-rank={team.rank}>
-        <td>{team.rank}</td><td>{team.name}</td><td>{team.points}</td>
+        <td>{team.rank}</td><td>{team.name}{Boolean(team.speedPoints) && <small> · +{team.speedPoints} speed</small>}</td><td>{team.points}</td>
       </tr>)}</tbody>
     </table>}
     {!standings.length && <p className={styles.message}>No teams joined this game.</p>}
@@ -90,7 +90,7 @@ export default function TriviaTv({ data, joinUrl, connectionError }: {
         </div>}
       </section>}
       {phase === 'open' && current && <section className={styles.question} key={question}>
-        <p className={styles.eyebrow}>Question {question + 1} of {data.questionCount}</p>
+        <p className={styles.eyebrow}>Question {question + 1} of {data.questionCount}{data.pointsPerAnswer > 1 && ` · ${data.pointsPerAnswer} points per correct answer`}{data.speedBonus > 0 && ` · +${data.speedBonus} for first correct`}</p>
         <h2>{current.prompt}</h2>
         {current.options && <ol className={styles.options} type="A">
           {current.options.map((option, index) => <li key={option}><span aria-hidden="true">{String.fromCharCode(65 + index)}</span>{option}</li>)}
