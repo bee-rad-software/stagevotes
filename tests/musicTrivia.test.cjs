@@ -268,3 +268,38 @@ test('restarting clears the run and preserves its packet and scoring rules', () 
   assert.equal(deleted.deleted, true);
   assert.deepEqual(deleted.rounds, original.rounds);
 });
+
+test('hosts can register and score paper teams, including their written tiebreaker', () => {
+  const g = game();
+  g.act({ type: 'add-paper-team', name: ' Paper Team ' });
+  assert.throws(() => g.join('paper team'), /taken/);
+  assert.throws(() => g.act({ type: 'add-paper-team', name: 'Untrusted' }, false), /before submitting/);
+  const phone = g.join('Phone Team');
+  g.host('start');
+  assert.equal(triviaHostView(g.state()).paperTeamCount, 1);
+  assert.equal(triviaHostView(g.state()).submittedCount, 0);
+  for (let round = 0; round < 4; round++) {
+    for (let i = 1; i < 10; i++) g.advance();
+    if (round === 0) g.submit(phone, ['Queen']);
+    g.host('lock');
+    const paper = triviaHostView(g.state()).review.find(team => team.paper);
+    assert.equal(paper.name, 'Paper Team');
+    if (round === 0) g.act({ type: 'mark', teamId: paper.id, part: 0, correct: true });
+    g.host('answers');
+    g.host('standings');
+    g.host('next');
+  }
+  g.submit(phone, ['1980']);
+  g.host('lock');
+  const paper = triviaHostView(g.state()).review.find(team => team.paper);
+  assert.throws(() => g.act({ type: 'paper-tiebreaker', teamId: paper.id, year: '75' }), /four-digit/);
+  g.act({ type: 'paper-tiebreaker', teamId: paper.id, year: '1976' });
+  g.host('answers');
+  g.host('standings');
+  assert.deepEqual(triviaView(g.state()).standings, [
+    { name: 'Paper Team', points: 1, rank: 1 },
+    { name: 'Phone Team', points: 1, rank: 2 },
+  ]);
+  g.host('next');
+  assert.throws(() => g.act({ type: 'add-paper-team', name: 'Too late' }), /registration is closed/);
+});

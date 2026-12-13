@@ -35,6 +35,7 @@ export default function TriviaGame() {
   const [connectionError, setConnectionError] = useState('');
   const [busy, setBusy] = useState(false);
   const [print, setPrint] = useState(false);
+  const [paperTeamName, setPaperTeamName] = useState('');
   const secret = useRef('');
   const inFlight = useRef(false);
   const key = `sv-trivia-team:${gameId}`;
@@ -91,7 +92,9 @@ export default function TriviaGame() {
   if (!host) return <TriviaPlayer key={data.run ?? 0} data={data} draftKey={data.run ? `${key}:run:${data.run}` : key} busy={busy} error={error} connectionError={connectionError} send={send} />;
   const { phase, round, question } = data;
   const liveQuestion = data.questions[question];
-  const allTeamsAnswered = data.teamCount > 0 && data.questionSubmittedCount === data.teamCount;
+  const paperTeams = data.paperTeamCount ?? 0;
+  const phoneTeams = data.teamCount - paperTeams;
+  const allTeamsAnswered = phoneTeams > 0 && data.questionSubmittedCount === phoneTeams;
   const isTie = round === 4;
   const phaseLabel = {
     lobby: 'Team check-in', open: 'Round open', locked: 'Submissions locked',
@@ -100,11 +103,14 @@ export default function TriviaGame() {
   const answerPage = data.answerPage ?? 0;
   const answerPageCount = Math.ceil(data.questionCount / (data.answerPageSize ?? 4));
   const hasNextAnswerPage = answerPage + 1 < answerPageCount;
+  const reviewParts = data.packet?.[round]?.questions.flatMap((item, index) =>
+    item.parts.map(part => `Q${index + 1} · ${part.label}`),
+  );
   const standings = phase === 'standings' || phase === 'finished';
   const audioCues = host ? (data.packet ?? []).flatMap((r, ri) => r.questions.flatMap((q, qi) =>
     q.cue ? [{ id: `${ri}:${qi}`, label: `Round ${ri + 1}, clip ${qi + 1}`, title: q.cue }] : []
   )) : [];
-  const hostAction = (type: string, extras: Action = {}) => void send({ type, phase, round, question, run: data.run ?? 0, ...extras });
+  const hostAction = (type: string, extras: Action = {}) => send({ type, phase, round, question, run: data.run ?? 0, ...extras });
   return <>
   {host && print && data.packet && <main className={styles.print}>
     <div className={styles.printButtons}>
@@ -146,9 +152,9 @@ export default function TriviaGame() {
             <progress aria-labelledby="question-progress" value={question + 1} max={data.questionCount} />
           </div>
           {data.questionSubmittedCount !== undefined && <p className={styles.questionSubmissions} data-complete={allTeamsAnswered} role="status">
-            {data.teamCount === 0 ? 'No teams joined yet' : <>
-              {data.questionSubmittedCount} of {data.teamCount} teams answered this question
-              {allTeamsAnswered && <strong>All teams answered</strong>}
+            {data.teamCount === 0 ? 'No teams joined yet' : phoneTeams === 0 ? 'Paper teams will be scored after the round.' : <>
+              {data.questionSubmittedCount} of {phoneTeams} {paperTeams > 0 ? 'phone teams' : 'teams'} answered this question
+              {allTeamsAnswered && <strong>{paperTeams > 0 ? 'All phone teams answered' : 'All teams answered'}</strong>}
             </>}
           </p>}
           <h3>{liveQuestion.prompt}</h3>
@@ -167,7 +173,7 @@ export default function TriviaGame() {
                 <Button disabled={busy || question === 0} onClick={() => hostAction('question', { step: -1 })}>Previous question</Button>
                 {question + 1 < data.questionCount
                   ? <Button primary disabled={busy} onClick={() => hostAction('question', { step: 1 })}>Next question</Button>
-                  : <Button primary disabled={busy} onClick={() => hostAction('lock')}>Lock round ({data.submittedCount}/{data.teamCount} submitted)</Button>}
+                  : <Button primary disabled={busy} onClick={() => hostAction('lock')}>Lock round{phoneTeams > 0 && ` (${data.submittedCount}/${phoneTeams} submitted)`}</Button>}
               </>}
               {phase === 'locked' && <><Button disabled={busy} onClick={() => hostAction('reopen')}>Reopen submissions</Button>
                 <Button primary disabled={busy} onClick={() => hostAction('answers')}>Reveal answers on TV</Button></>}
@@ -187,13 +193,25 @@ export default function TriviaGame() {
               {phase === 'standings' && round === 3 && <Button disabled={busy} onClick={() => hostAction('finish')}>Finish without tiebreaker</Button>}
             </div>}
             {phase === 'locked' && <div className={styles.hostReview}><h3>{isTie ? 'Tiebreaker submissions' : 'Review answers'}</h3>
-              {!isTie && <p>Automatic marks are shown below. Check an answer to award a point, or uncheck it to remove a point.</p>}
-              {data.review?.map(team => <details key={team.id}><summary>{team.name} · {team.submitted ? 'submitted' : 'no submission'}</summary>
-                <ol>{data.answerKey?.map((answer, i) => <li key={i}>
+              {!isTie && <p>Check each correct answer. Phone answers are marked automatically and can be adjusted here.</p>}
+              {data.review?.map(team => <details key={team.id}>
+                <summary>{team.name} · {team.paper
+                  ? isTie ? team.submitted ? 'paper guess saved' : 'paper guess needed' : `paper · ${team.marks.filter(Boolean).length} correct`
+                  : team.submitted ? 'phone sheet submitted' : 'no phone submission'}</summary>
+                {isTie && team.paper ? <form className={styles.paperForm} onSubmit={event => {
+                  event.preventDefault();
+                  const year = new FormData(event.currentTarget).get('year');
+                  void hostAction('paper-tiebreaker', { teamId: team.id, year });
+                }}>
+                  <label>Written year guess
+                    <input name="year" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} defaultValue={team.answers[0] ?? ''} disabled={busy} />
+                  </label>
+                  <button type="submit" className="sv-btn sv-btn-secondary" disabled={busy}>Save guess</button>
+                </form> : <ol className={team.paper ? styles.paperMarks : undefined}>{data.answerKey?.map((answer, i) => <li key={i}>
                   <label className={styles.choice}>{!isTie && <input type="checkbox" checked={team.marks[i]} disabled={busy}
-                    onChange={e => hostAction('mark', { teamId: team.id, part: i, correct: e.target.checked })} />}
-                    {team.answers[i] || 'Blank'} · Expected: {answer}</label>
-                </li>)}</ol>
+                    onChange={e => void hostAction('mark', { teamId: team.id, part: i, correct: e.target.checked })} />}
+                    {team.paper ? `${reviewParts?.[i] ?? 'Expected'}: ${answer}` : `${team.answers[i] || 'Blank'} · Expected: ${answer}`}</label>
+                </li>)}</ol>}
               </details>)}
             </div>}
           </TriviaAudio>
@@ -204,8 +222,18 @@ export default function TriviaGame() {
           <h2>Teams</h2>
           <div className={styles.metrics}>
             <div><strong>{data.teamCount}</strong><span>Joined</span></div>
-            {phase !== 'lobby' && <div><strong>{data.submittedCount ?? 0}</strong><span>Submitted a round sheet</span></div>}
+            {paperTeams > 0 && <div><strong>{paperTeams}</strong><span>On paper</span></div>}
+            {phase !== 'lobby' && phoneTeams > 0 && <div><strong>{data.submittedCount ?? 0}</strong><span>Phone sheets submitted</span></div>}
           </div>
+          {phase !== 'finished' && <form className={styles.paperForm} onSubmit={async event => {
+            event.preventDefault();
+            if (await hostAction('add-paper-team', { name: paperTeamName })) setPaperTeamName('');
+          }}>
+            <label>Paper team name
+              <input maxLength={40} required value={paperTeamName} onChange={event => setPaperTeamName(event.target.value)} disabled={busy} />
+            </label>
+            <button type="submit" className="sv-btn sv-btn-secondary" disabled={busy || !paperTeamName.trim()}>Add paper team</button>
+          </form>}
           {phase === 'lobby' && joinUrl && <div className={styles.hostJoin}>
             <a className={styles.qr} href={playerUrl}><QRCodeSVG value={joinUrl} size={132} title="Join music trivia" /></a>
             <p>Scan to join · One phone per team</p>
