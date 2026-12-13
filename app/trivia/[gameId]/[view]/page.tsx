@@ -117,10 +117,10 @@ export default function TriviaGame() {
     </article>
   </main>}
 
-  <main hidden={host && print} className={host ? styles.host : styles.wrap}>
-    {host && <nav className={styles.hostNav} aria-label="Trivia tools"><Link href="/trivia">← Trivia games</Link>
-      <a target="_blank" rel="noreferrer" href={`/trivia/${gameId}/tv`}>Open TV display ↗</a>
-      <a target="_blank" rel="noreferrer" href={playerUrl}>Open team page ↗</a>
+  <main hidden={host && print} className={host ? `${styles.host} sv-trivia-host` : styles.wrap}>
+    {host && <nav className={styles.hostNav} aria-label="Trivia tools"><Link className="sv-btn sv-btn-secondary" href="/trivia">← Trivia games</Link>
+      <a className="sv-btn sv-btn-secondary" target="_blank" rel="noreferrer" href={`/trivia/${gameId}/tv`}>Open TV display ↗</a>
+      <a className="sv-btn sv-btn-secondary" target="_blank" rel="noreferrer" href={playerUrl}>Open team page ↗</a>
       <Button onClick={() => setPrint(true)}>Print backup packet</Button>
     </nav>}
     <p className={styles.kicker}>StageVotes Music Trivia</p><h1>{data.title}</h1>

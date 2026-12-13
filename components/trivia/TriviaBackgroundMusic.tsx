@@ -11,6 +11,17 @@ export function isTriviaAudioFile(file: File) {
   return file.size > 0 && (file.type.startsWith('audio/') || /\.(mp3|wav|m4a|aac|ogg|opus|flac|webm|aiff?)$/i.test(file.name));
 }
 
+export function TriviaVolume({ label, value, onChange }: {
+  label: string; value: number; onChange: (value: number) => void;
+}) {
+  return <label className={styles.volume}>
+    <span>{label}</span>
+    <input type="range" min="0" max="100" value={value} aria-label={label}
+      aria-valuetext={`${value}%`} onChange={event => onChange(Number(event.currentTarget.value))} />
+    <output aria-hidden="true">{value}%</output>
+  </label>;
+}
+
 export default function TriviaBackgroundMusic({ audio, blocked }: {
   audio: RefObject<HTMLAudioElement | null>;
   blocked: boolean;
@@ -109,25 +120,21 @@ export default function TriviaBackgroundMusic({ audio, blocked }: {
       {track && <span title={track}>{index.current + 1}/{count} · {track}</span>}
     </div>
     <div className={styles.controls}>
-      <label>Choose music files
+      <label className={`sv-btn sv-btn-secondary ${styles.fileButton}`}>
+        {track ? 'Replace music files' : 'Choose music files'}
         <input type="file" accept={triviaAudioAccept} multiple onChange={event => {
           const files = Array.from(event.currentTarget.files ?? []);
           event.currentTarget.value = '';
           if (files.length) selectFiles(files);
         }} />
       </label>
-      {track && <>
-        <button type="button" className="sv-btn sv-btn-secondary" onClick={toggle}>
-          {enabled ? 'Pause background music' : 'Play background music'}
-        </button>
-        <label className={styles.volume}>Volume
-          <input type="range" min="0" max="100" value={volume} onChange={event => {
-            const level = Number(event.currentTarget.value);
-            setVolume(level);
-            if (audio.current) audio.current.volume = level / 100;
-          }} />
-        </label>
-      </>}
+      {track && <button type="button" className={`sv-btn ${enabled ? 'sv-btn-secondary' : 'sv-btn-primary'}`} onClick={toggle}>
+        {enabled ? 'Pause background music' : 'Play background music'}
+      </button>}
+      <TriviaVolume label="Background volume" value={volume} onChange={level => {
+        setVolume(level);
+        if (audio.current) audio.current.volume = level / 100;
+      }} />
     </div>
     <p role="status">{error || (enabled && blocked ? 'Background music will resume automatically.' : '')}</p>
   </section>;
