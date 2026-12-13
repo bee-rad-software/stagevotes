@@ -16,7 +16,21 @@
 .table { border-collapse: collapse; width: 100%; text-align: left; }
 .table th, .table td { border-bottom: 1px solid #475569; padding: .45em; overflow-wrap: anywhere; }
 .print { padding: 20px; max-width: 900px; margin: auto; background: white; color: black; }
-.printButtons { display: flex; gap: 12px; }
+.printButtons { display: flex; flex-wrap: wrap; gap: 12px; }
+.printButtons button {
+  min-height: 44px;
+  border: 1px solid #64748b;
+  background: #f1f5f9;
+  color: #172554;
+}
+.printButtons button:hover { background: #e2e8f0; }
+.printButtons button:global(.sv-btn-primary) {
+  border-color: #075985;
+  background: #075985;
+  color: #fff;
+}
+.printButtons button:global(.sv-btn-primary):hover { background: #0c4a6e; }
+.printButtons button:focus-visible { outline: 2px solid #075985; outline-offset: 3px; }
 .print h2 { margin: .4em 0 .1em; }
 .print ol { margin: .2em 0; }
 @media print {
