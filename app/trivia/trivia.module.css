@@ -211,3 +211,15 @@
 .packCopy small { display: block; margin-top: 4px; color: #c5d3e6; line-height: 1.35; }
 
 .venueSelect { display: block; width: 100%; margin-top: 6px; padding: 10px 12px; border: 1px solid #64748b; border-radius: 8px; background: #0b1423; color: #fff; font: inherit; }
+
+.history { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.historyGame { display: flex; align-items: center; justify-content: space-between; gap: 10px 18px; flex-wrap: wrap; padding: 14px; border: 1px solid #34435b; border-radius: 12px; background: #0d1727; }
+.historyInfo { flex: 1 1 280px; min-width: 0; }
+.historyInfo h3 { margin: 0 0 6px; font-size: 1rem; overflow-wrap: anywhere; }
+.historyMeta, .historyActions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.historyMeta { color: #baccdf; font-size: .82rem; }
+.historyStatus { padding: 2px 8px; border-radius: 999px; background: #183d51; color: #b9edff; font-weight: 700; }
+.historyStatus[data-phase="finished"] { background: #164437; color: #bff9de; }
+.historyStatus[data-phase="lobby"] { background: #34435b; color: #e2e8f0; }
+.historyActions a { display: inline-flex; align-items: center; text-decoration: none; }
+.historyActions button:focus-visible, .historyActions a:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 3px; }

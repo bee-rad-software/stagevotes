@@ -51,6 +51,7 @@ export default function TriviaGame() {
       headers, cache: 'no-store', signal,
     });
     const result = await response.json();
+    if (response.status === 410 && !signal?.aborted) setData(null);
     if (!response.ok) throw Error(result.error || 'Could not reach the trivia game.');
     if (signal?.aborted) return;
     if (result.secret) {
@@ -87,7 +88,7 @@ export default function TriviaGame() {
   if (!host && !tv && view !== 'play') return <main className={styles.wrap}>Trivia page not found.</main>;
   if (!data) return <main className={styles.wrap}><p role="status">{connectionError || 'Loading music trivia…'}</p>{host && <Link href="/login">Host sign-in</Link>}</main>;
   if (tv) return <TriviaTv data={data} joinUrl={joinUrl} connectionError={connectionError} />;
-  if (!host) return <TriviaPlayer data={data} draftKey={key} busy={busy} error={error} connectionError={connectionError} send={send} />;
+  if (!host) return <TriviaPlayer key={data.run ?? 0} data={data} draftKey={data.run ? `${key}:run:${data.run}` : key} busy={busy} error={error} connectionError={connectionError} send={send} />;
   const { phase, round, question } = data;
   const liveQuestion = data.questions[question];
   const allTeamsAnswered = data.teamCount > 0 && data.questionSubmittedCount === data.teamCount;
@@ -103,7 +104,7 @@ export default function TriviaGame() {
   const audioCues = host ? (data.packet ?? []).flatMap((r, ri) => r.questions.flatMap((q, qi) =>
     q.cue ? [{ id: `${ri}:${qi}`, label: `Round ${ri + 1}, clip ${qi + 1}`, title: q.cue }] : []
   )) : [];
-  const hostAction = (type: string, extras: Action = {}) => void send({ type, phase, round, question, ...extras });
+  const hostAction = (type: string, extras: Action = {}) => void send({ type, phase, round, question, run: data.run ?? 0, ...extras });
   return <>
   {host && print && data.packet && <main className={styles.print}>
     <div className={styles.printButtons}>

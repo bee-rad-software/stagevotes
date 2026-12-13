@@ -247,3 +247,24 @@ test('first complete correct submission earns speed and the final round doubles 
     { name: 'A', points: 2, speedPoints: 0, rank: 2 },
   ]);
 });
+
+test('restarting clears the run and preserves its packet and scoring rules', () => {
+  const original = structuredClone(initialTrivia('bar-favorites'));
+  original.rounds[3].pointsPerAnswer = 2;
+  const existing = {
+    ...original, speedBonus: 1, run: 2, round: 3, question: 9, releasedQuestion: 9,
+    phase: 'standings', answerPage: 2, submissionSequence: 18,
+    teams: [{ id: 'table', name: 'Table', secret: 'old-token', sheets: { 3: ['answer'] }, overrides: {}, answerOrder: { 3: { 0: 1 } } }],
+  };
+  const { next } = applyTriviaAction(existing, { type: 'restart' }, true, '', () => 'unused');
+  assert.equal(next.phase, 'lobby');
+  assert.deepEqual([next.round, next.question, next.releasedQuestion, next.answerPage, next.submissionSequence], [0, 0, 0, 0, 0]);
+  assert.equal(triviaView(next, 'old-token').team, null);
+  assert.equal(triviaView(next).run, 3);
+  assert.deepEqual(next.rounds, original.rounds);
+  assert.equal(next.speedBonus, 1);
+  assert.throws(() => applyTriviaAction(existing, { type: 'delete' }, false, 'old-token', () => 'unused'), /before submitting/);
+  const deleted = applyTriviaAction(existing, { type: 'delete' }, true, '', () => 'unused').next;
+  assert.equal(deleted.deleted, true);
+  assert.deepEqual(deleted.rounds, original.rounds);
+});
