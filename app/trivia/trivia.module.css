@@ -149,11 +149,50 @@
 .packFormat, .optional { color: #baccdf; }
 .packPicker { padding: 0; margin: 18px 0; border: 0; min-width: 0; }
 .packPicker legend { margin-bottom: 8px; font-weight: 750; }
-.packGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); gap: 10px; }
-.card .packChoice { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid #475569; border-radius: 10px; background: #0b1423; cursor: pointer; }
+.packGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 10px;
+}
+.card .packChoice {
+  display: grid;
+  grid-template-columns: clamp(62px, 8vw, 80px) minmax(0, 1fr) 1rem;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid #475569;
+  border-radius: 12px;
+  background: #0b1423;
+  cursor: pointer;
+}
+.packChoice:hover { border-color: #8ea8bd; }
 .packChoice:has(:checked) { background: #18354a; border-color: #80dfff; }
 .packChoice:has(:focus-visible) { outline: 2px solid #a5e5ff; outline-offset: 2px; }
-.packChoice input { flex: none; accent-color: #38bdf8; margin-top: .32em; }
-.packChoice small { display: block; margin-top: 3px; color: #c5d3e6; }
+.packChoice > input[type="radio"] {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  padding: 0;
+  accent-color: #38bdf8;
+}
+.packArtwork {
+  display: block;
+  aspect-ratio: 3 / 4;
+  border-radius: 7px;
+  background: #26364b url('/trivia-category-art.webp') no-repeat;
+  background-size: 400% 200%;
+}
+.packArtwork[data-pack="music-mix"] { background-position: 0 0; }
+.packArtwork[data-pack="70s"] { background-position: 33.333% 0; }
+.packArtwork[data-pack="80s"] { background-position: 66.667% 0; }
+.packArtwork[data-pack="90s"] { background-position: 100% 0; }
+.packArtwork[data-pack="hair-bands"] { background-position: 0 100%; }
+.packArtwork[data-pack="one-hit-wonders"] { background-position: 33.333% 100%; }
+.packArtwork[data-pack="country"] { background-position: 66.667% 100%; }
+.packArtwork[data-pack="bar-favorites"] { background-position: 100% 100%; }
+.packCopy { min-width: 0; overflow-wrap: anywhere; }
+.packCopy strong { display: block; line-height: 1.2; }
+.packCopy small { display: block; margin-top: 4px; color: #c5d3e6; line-height: 1.35; }
 
 .venueSelect { display: block; width: 100%; margin-top: 6px; padding: 10px 12px; border: 1px solid #64748b; border-radius: 8px; background: #0b1423; color: #fff; font: inherit; }

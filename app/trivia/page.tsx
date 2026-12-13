@@ -65,8 +65,9 @@ export default function TriviaHome() {
       <fieldset className={styles.packPicker} disabled={busy}>
         <legend>Choose a game</legend>
         <div className={styles.packGrid}>{TRIVIA_GAME_CHOICES.map(choice => <label key={choice.id} className={styles.packChoice}>
-          <input type="radio" name="trivia-game" checked={pack === choice.id} onChange={() => setPack(choice.id)} />
-          <span><strong>{choice.name}</strong><small>{choice.description}</small></span>
+          <span className={styles.packArtwork} data-pack={choice.id} aria-hidden="true" />
+          <span className={styles.packCopy}><strong>{choice.name}</strong><small>{choice.description}</small></span>
+          <input type="radio" name="trivia-game" value={choice.id} checked={pack === choice.id} onChange={() => setPack(choice.id)} />
         </label>)}</div>
       </fieldset>
       <label>Game name <span className={styles.optional}>(optional)</span>
