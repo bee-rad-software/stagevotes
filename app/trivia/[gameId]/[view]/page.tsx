@@ -96,6 +96,9 @@ export default function TriviaGame() {
     lobby: 'Team check-in', open: 'Round open', locked: 'Submissions locked',
     answers: 'Answers revealed', standings: 'Standings revealed', finished: 'Game complete',
   }[phase];
+  const answerPage = data.answerPage ?? 0;
+  const answerPageCount = Math.ceil(data.questionCount / (data.answerPageSize ?? 4));
+  const hasNextAnswerPage = answerPage + 1 < answerPageCount;
   const standings = phase === 'standings' || phase === 'finished';
   const audioCues = host ? (data.packet ?? []).flatMap((r, ri) => r.questions.flatMap((q, qi) =>
     q.cue ? [{ id: `${ri}:${qi}`, label: `Round ${ri + 1}, clip ${qi + 1}`, title: q.cue }] : []
@@ -167,7 +170,18 @@ export default function TriviaGame() {
               </>}
               {phase === 'locked' && <><Button disabled={busy} onClick={() => hostAction('reopen')}>Reopen submissions</Button>
                 <Button primary disabled={busy} onClick={() => hostAction('answers')}>Reveal answers on TV</Button></>}
-              {phase === 'answers' && <Button primary disabled={busy} onClick={() => hostAction('standings')}>Reveal standings on TV</Button>}
+              {phase === 'answers' && <>
+                {answerPageCount > 1 && <>
+                  <span className={styles.answerPageStatus} role="status">TV answers · Page {answerPage + 1} of {answerPageCount}</span>
+                  <Button disabled={busy || answerPage === 0} onClick={() => hostAction('answer-page', { step: -1, answerPage })}>
+                    Previous answer page
+                  </Button>
+                  {hasNextAnswerPage && <Button primary disabled={busy} onClick={() => hostAction('answer-page', { step: 1, answerPage })}>
+                    Next answer page
+                  </Button>}
+                </>}
+                <Button primary={!hasNextAnswerPage} disabled={busy} onClick={() => hostAction('standings')}>Reveal standings on TV</Button>
+              </>}
               {phase === 'standings' && <Button primary disabled={busy} onClick={() => hostAction('next')}>{isTie ? 'Finish game' : round === 3 ? 'Open tiebreaker' : 'Open next round'}</Button>}
               {phase === 'standings' && round === 3 && <Button disabled={busy} onClick={() => hostAction('finish')}>Finish without tiebreaker</Button>}
             </div>}

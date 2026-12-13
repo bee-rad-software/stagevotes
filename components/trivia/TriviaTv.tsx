@@ -6,7 +6,6 @@ import type { triviaView } from '@/lib/musicTrivia';
 import styles from './TriviaTv.module.css';
 
 type TvState = ReturnType<typeof triviaView> & { title: string };
-const ANSWERS_PER_PAGE = 4;
 const TEAMS_PER_PAGE = 5;
 
 function useCarousel(count: number) {
@@ -19,14 +18,13 @@ function useCarousel(count: number) {
   return Math.min(page, Math.max(0, count - 1));
 }
 
-function Answers({ questions }: { questions: TvState['questions'] }) {
-  const count = Math.ceil(questions.length / ANSWERS_PER_PAGE);
-  const page = useCarousel(count);
-  const offset = page * ANSWERS_PER_PAGE;
+function Answers({ questions, answerPage: page = 0, answerPageSize: pageSize = 4 }: Pick<TvState, 'questions' | 'answerPage' | 'answerPageSize'>) {
+  const count = Math.ceil(questions.length / pageSize);
+  const offset = page * pageSize;
   return <>
     <h2 className={styles.sectionTitle}>Answer reveal</h2>
     <ol className={styles.answers} start={offset + 1}>
-      {questions.slice(offset, offset + ANSWERS_PER_PAGE).map((question, index) => (
+      {questions.slice(offset, offset + pageSize).map((question, index) => (
         <li key={offset + index}>
           <span>{question.prompt}</span>
           <strong>{question.parts.map(part => part.answer).join(' · ')}</strong>
@@ -101,7 +99,7 @@ export default function TriviaTv({ data, joinUrl, connectionError }: {
       {phase === 'locked' && <section className={styles.question}>
         <h2>Round locked</h2><p className={styles.message}>Your host is reviewing answers.</p>
       </section>}
-      {phase === 'answers' && <Answers questions={data.questions} />}
+      {phase === 'answers' && <Answers questions={data.questions} answerPage={data.answerPage} answerPageSize={data.answerPageSize} />}
       {(phase === 'standings' || phase === 'finished') && <Scoreboard standings={data.standings} finished={phase === 'finished'} />}
     </div>
     {phase !== 'lobby' && <footer className={styles.footer}>{data.title}</footer>}

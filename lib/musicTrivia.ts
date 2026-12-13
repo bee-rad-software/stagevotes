@@ -462,7 +462,7 @@ const TRIVIA_PACKS: Record<TriviaPackId, Round[]> = {
 type Team = { id: string; name: string; secret: string; sheets: Record<number, string[]>; overrides: Record<number, Record<number, boolean>> };
 export type GameState = {
   round: number; question: number; releasedQuestion: number; phase: 'lobby' | 'open' | 'locked' | 'answers' | 'standings' | 'finished';
-  teams: Team[]; rounds: Round[]; rotationVenueLocked?: boolean;
+  teams: Team[]; rounds: Round[]; rotationVenueLocked?: boolean; answerPage?: number;
 };
 export const initialTrivia = (pack: TriviaPackId = 'music-mix'): GameState => ({ round: 0, question: 0, releasedQuestion: 0, phase: 'lobby', teams: [], rounds: TRIVIA_PACKS[pack] });
 export const parts = (round: Round) => round.questions.flatMap(q => q.parts);
@@ -472,6 +472,7 @@ export const correct = (part: AnswerPart, value = '') => !!normalize(value) && [
 export const marks = (game: GameState, team: Team, index: number) => parts(game.rounds[index]).map(
   (part, i) => team.overrides[index]?.[i] ?? correct(part, team.sheets[index]?.[i]),
 );
+const ANSWER_PAGE_SIZE = 4;
 const fail = (message: string): never => { throw new Error(message); };
 
 export function applyTriviaAction(game: GameState, action: Record<string, unknown>, host: boolean, teamSecret: string, uuid: () => string) {
@@ -504,7 +505,16 @@ export function applyTriviaAction(game: GameState, action: Record<string, unknow
       }
       case 'answers':
         if (phase !== 'locked') fail('Lock the round before revealing answers.');
-        next.phase = 'answers'; break;
+        next.phase = 'answers';
+        next.answerPage = 0;
+        break;
+      case 'answer-page': {
+        if (phase !== 'answers' || (action.step !== 1 && action.step !== -1)) fail('Answer pages can only be changed during the reveal.');
+        const page = (game.answerPage ?? 0) + (action.step as number);
+        if (page < 0 || page >= Math.ceil(questions.length / ANSWER_PAGE_SIZE)) fail('That answer page is unavailable.');
+        next.answerPage = page;
+        break;
+      }
       case 'standings':
         if (phase !== 'answers') fail('Reveal the answers first.');
         next.phase = 'standings'; break;
@@ -559,6 +569,8 @@ export function triviaView(game: GameState, secret = '') {
   })).sort((a, b) => b.points - a.points || a.distance - b.distance || a.name.localeCompare(b.name));
   return {
     round, question, phase, roundTitle: current.title, questionCount: current.questions.length, teamCount: game.teams.length,
+    answerPage: phase === 'answers' ? game.answerPage ?? 0 : 0,
+    answerPageSize: ANSWER_PAGE_SIZE,
     team: team ? { name: team.name, answers: team.sheets[round] || null } : null,
     questions: phase === 'lobby' ? [] : current.questions.slice(0, showAnswers ? undefined : game.releasedQuestion + 1).map(q => ({
       prompt: q.prompt, options: q.options,

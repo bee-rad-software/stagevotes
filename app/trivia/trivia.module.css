@@ -115,6 +115,7 @@
 .cue strong, .hostAnswer strong { color: #98eaff; margin-right: .5em; }
 
 .hostActions { display: flex; flex-wrap: wrap; gap: 10px; }
+.answerPageStatus { flex-basis: 100%; color: #baccdf; font-size: .9rem; }
 .hostActions button { min-height: 44px; }
 .hostAudio { display: contents; }
 .hostAudio > details { padding: 14px; border: 1px solid #34425a; border-radius: 10px; background: #0b1424; }
