@@ -8,6 +8,11 @@ import { supabase } from '@/lib/supabase';
 import { TRIVIA_GAME_CHOICES, type TriviaPackId } from '@/lib/triviaGameChoices';
 import styles from './trivia.module.css';
 
+type HistoryGame = {
+  id: string; title: string; venue_id: string | null; created_at: string; revision: number;
+  phase: string; teamCount: number;
+};
+
 export default function TriviaHome() {
   const router = useRouter();
   const [title, setTitle] = useState('');
@@ -15,14 +20,16 @@ export default function TriviaHome() {
   const defaultTitle = TRIVIA_GAME_CHOICES.find(choice => choice.id === pack)?.name ?? 'Music Trivia';
   const [venues, setVenues] = useState<{ id: string; name: string }[]>([]);
   const [venueId, setVenueId] = useState('');
-  const [games, setGames] = useState<{ id: string; title: string }[]>([]);
+  const [games, setGames] = useState<HistoryGame[]>([]);
   const [access, setAccess] = useState<'loading' | 'enabled' | 'locked'>('loading');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  async function request(method: 'GET' | 'POST', body?: string) {
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const [historyError, setHistoryError] = useState('');
+  async function request(method: 'GET' | 'POST', body?: string, path = '/api/trivia') {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) throw Error('Sign in with your StageVotes host account.');
-    const response = await fetch('/api/trivia', {
+    const response = await fetch(path, {
       method, body, cache: 'no-store',
       headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
     });
@@ -40,6 +47,25 @@ export default function TriviaHome() {
       setAccess('enabled');
     }).catch(e => setError(e.message));
   }, []);
+  async function manageGame(game: HistoryGame, action: 'restart' | 'delete') {
+    const detail = action === 'restart'
+      ? 'This clears teams, answers, and scores and returns the same game to the lobby.'
+      : 'This removes the game from history and closes its join link.';
+    if (!window.confirm(`${action === 'restart' ? 'Restart' : 'Delete'} “${game.title}”? ${detail}`)) return;
+    setHistoryBusy(true);
+    setHistoryError('');
+    try {
+      await request('POST', JSON.stringify({ type: action, revision: game.revision }), `/api/trivia/${game.id}?host=1`);
+      if (action === 'delete') setGames(current => current.filter(item => item.id !== game.id));
+      else router.push(`/trivia/${game.id}/host`);
+    } catch (e) {
+      setHistoryError((e as Error).message);
+      try {
+        const result = await request('GET');
+        setGames(result.games);
+      } catch { /* Keep the original action error visible. */ }
+    } finally { setHistoryBusy(false); }
+  }
   return <SVShell title="Music trivia"><div className={styles.wrap}>
     <h1>Music trivia</h1>
     {access === 'locked' && <section className={styles.card}>
@@ -76,8 +102,31 @@ export default function TriviaHome() {
       <button disabled={busy || (venues.length > 0 && !venueId)} className="sv-btn sv-btn-primary" type="submit">{busy ? 'Creating…' : 'Create game'}</button>
     </form>}
     {access !== 'locked' && error && <p role="alert">{error} <Link href="/login">Host sign-in</Link></p>}
-    {access === 'enabled' && !!games.length && <section className={styles.card}><h2>Recent games</h2>
-      {games.map(game => <p key={game.id}><Link href={`/trivia/${game.id}/host`}>{game.title} →</Link></p>)}
+    {access === 'enabled' && <section className={styles.card}>
+      <h2>Game history</h2>
+      {historyError && <p role="alert" className={styles.error}>{historyError}</p>}
+      {games.length === 0 ? <p className={styles.packFormat}>No trivia games yet.</p> : <ul className={styles.history}>
+        {games.map(game => {
+          const status = game.phase === 'finished' ? 'Completed' : game.phase === 'lobby' ? 'In lobby' : 'In progress';
+          const venue = venues.find(item => item.id === game.venue_id)?.name;
+          return <li key={game.id} className={styles.historyGame}>
+            <div className={styles.historyInfo}>
+              <h3>{game.title}</h3>
+              <div className={styles.historyMeta}>
+                <span className={styles.historyStatus} data-phase={game.phase}>{status}</span>
+                {venue && <span>{venue}</span>}
+                <time dateTime={game.created_at}>{new Date(game.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</time>
+                <span>{game.teamCount} {game.teamCount === 1 ? 'team' : 'teams'}</span>
+              </div>
+            </div>
+            <div className={styles.historyActions}>
+              <Link className="sv-btn sv-btn-secondary" href={`/trivia/${game.id}/host`}>{game.phase === 'finished' ? 'View results' : 'Open game'}</Link>
+              <button type="button" className="sv-btn sv-btn-secondary" disabled={historyBusy} onClick={() => void manageGame(game, 'restart')}>Restart</button>
+              <button type="button" className="sv-btn sv-btn-danger" disabled={historyBusy} onClick={() => void manageGame(game, 'delete')}>Delete</button>
+            </div>
+          </li>;
+        })}
+      </ul>}
     </section>}
   </div></SVShell>;
 }

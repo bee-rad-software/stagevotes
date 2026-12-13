@@ -22,6 +22,7 @@ async function handle(request: Request, { params }: Context) {
     if (venueResponse.error) throw venueResponse.error;
     const venues = venueResponse.data ?? [];
     const state = game.data.state as GameState;
+    if (state.deleted) return json({ error: 'This trivia game was deleted.' }, 410);
     const venueLocked = state.rotationVenueLocked === true;
     let venueId: string | null = game.data.venue_id;
     if (!venueLocked && !venueId && venues.length === 1) venueId = venues[0].id;

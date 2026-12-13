@@ -17,13 +17,16 @@ export async function GET(request: Request) {
   try {
     const account = await triviaAccount(request);
     const [games, venues] = await Promise.all([
-      getSupabaseAdmin().from('music_trivia_games').select('id,title')
-        .eq('account_id', account.id).order('created_at', { ascending: false }).limit(30),
+      getSupabaseAdmin().from('music_trivia_games').select('id,title,venue_id,created_at,revision,phase:state->>phase,teams:state->teams')
+        .eq('account_id', account.id).is('state->>deleted', null).order('created_at', { ascending: false }).limit(30),
       activeVenues(account.id),
     ]);
     if (games.error) throw games.error;
     if (venues.error) throw venues.error;
-    return NextResponse.json({ games: games.data, venues: venues.data });
+    const history = games.data.map(({ teams, ...game }) => ({
+      ...game, teamCount: Array.isArray(teams) ? teams.length : 0,
+    }));
+    return NextResponse.json({ games: history, venues: venues.data });
   } catch (error) {
     return NextResponse.json({ error: error instanceof AuthError ? error.message : 'Trivia games are unavailable.' },
       { status: error instanceof AuthError ? error.status : 500 });

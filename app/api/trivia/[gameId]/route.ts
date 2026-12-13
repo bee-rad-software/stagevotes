@@ -28,13 +28,18 @@ async function handle(request: Request, { params }: Context) {
       if (error) throw error;
       if (!data) return json({ error: 'Trivia game not found.' }, 404);
       const state = data.state as GameState;
+      if (state.deleted) return json({ error: 'This trivia game was deleted.' }, 410);
       const view = (next: GameState, token: string, revision: number) => ({
         title: data.title, revision, ...(host ? triviaHostView(next) : triviaView(next, token)),
       });
       if (!action) return json(view(state, secret, data.revision));
       // Other teams can submit without invalidating a host action; changes to
       // the phase or question do invalidate an action from a stale host tab.
-      if (host && (action.phase !== state.phase || action.round !== state.round || action.question !== state.question ||
+      const management = host && (action.type === 'restart' || action.type === 'delete');
+      if (management && action.revision !== data.revision) {
+        return json({ error: 'The game changed. Review the updated history and try again.' }, 409);
+      }
+      if (host && !management && ((action.run ?? 0) !== (state.run ?? 0) || action.phase !== state.phase || action.round !== state.round || action.question !== state.question ||
           (action.type === 'answer-page' && action.answerPage !== (state.answerPage ?? 0)))) {
         return json({ error: 'The game changed. Check the latest round and try again.' }, 409);
       }
@@ -45,6 +50,7 @@ async function handle(request: Request, { params }: Context) {
         .eq('id', gameId).eq('revision', data.revision);
       const saved = await (account ? update.eq('account_id', account.id) : update).select('revision').maybeSingle();
       if (saved.error) throw saved.error;
+      if (saved.data && management) return json({ id: gameId });
       if (saved.data) return json({ ...view(mutation.next, mutation.secret || secret, saved.data.revision), secret: mutation.secret });
     }
     return json({ error: 'Game is busy. Try again now.' }, 409);

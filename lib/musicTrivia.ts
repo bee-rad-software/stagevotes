@@ -462,7 +462,7 @@ const TRIVIA_PACKS: Record<TriviaPackId, Round[]> = {
 type Team = { id: string; name: string; secret: string; sheets: Record<number, string[]>; overrides: Record<number, Record<number, boolean>>; answerOrder?: Record<number, Record<number, number>> };
 export type GameState = {
   round: number; question: number; releasedQuestion: number; phase: 'lobby' | 'open' | 'locked' | 'answers' | 'standings' | 'finished';
-  teams: Team[]; rounds: Round[]; rotationVenueLocked?: boolean; answerPage?: number; speedBonus?: number; submissionSequence?: number;
+  teams: Team[]; rounds: Round[]; rotationVenueLocked?: boolean; answerPage?: number; speedBonus?: number; submissionSequence?: number; run?: number; deleted?: boolean;
 };
 export const initialTrivia = (pack: TriviaPackId = 'music-mix'): GameState => ({ round: 0, question: 0, releasedQuestion: 0, phase: 'lobby', teams: [], rounds: TRIVIA_PACKS[pack] });
 export const parts = (round: Round) => round.questions.flatMap(q => q.parts);
@@ -481,6 +481,14 @@ export function applyTriviaAction(game: GameState, action: Record<string, unknow
   const questions = game.rounds[round].questions;
   if (host) {
     switch (action.type) {
+      case 'restart':
+        return { next: {
+          ...next, phase: 'lobby' as const, round: 0, question: 0, releasedQuestion: 0, answerPage: 0,
+          teams: [], submissionSequence: 0, run: (game.run ?? 0) + 1,
+        } };
+      case 'delete':
+        next.deleted = true;
+        break;
       case 'start':
         if (phase !== 'lobby') fail('The game has already started.');
         next.phase = 'open'; break;
@@ -619,7 +627,7 @@ export function triviaView(game: GameState, secret = '') {
     distance: round === last ? distance(t.sheets[last]?.[0]) : Infinity,
   })).sort((a, b) => b.points - a.points || a.distance - b.distance || a.name.localeCompare(b.name)) : [];
   return {
-    round, question, phase, roundTitle: current.title, questionCount: current.questions.length, teamCount: game.teams.length,
+    run: game.run ?? 0, round, question, phase, roundTitle: current.title, questionCount: current.questions.length, teamCount: game.teams.length,
     pointsPerAnswer: round === last ? 0 : current.pointsPerAnswer ?? 1,
     speedBonus: round === last ? 0 : game.speedBonus ?? 0,
     answerPage: phase === 'answers' ? game.answerPage ?? 0 : 0,
