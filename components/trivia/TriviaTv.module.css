@@ -43,6 +43,7 @@
 }
 
 .header {
+  align-items: center;
   border-bottom: 1px solid #e1c2ff42;
   padding-bottom: clamp(10px, 1.8vh, 20px);
 }
@@ -52,7 +53,8 @@
 .round { color: var(--lavender); }
 .category { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; color: var(--ink); font-weight: 700; }
 .category span:last-child { flex: 0 0 clamp(28px, 5vmin, 56px); border: 1px solid #e1c2ff5c; }
-.liveHeader { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; }
+.headerTitle { display: grid; gap: 4px; }
+.liveHeader { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 22px; margin-inline-start: auto; }
 .liveJoin { display: inline-flex; align-items: center; gap: 10px; color: var(--accent); font-weight: 750; text-decoration: none; }
 .liveJoin svg { display: block; width: clamp(96px, 16vmin, 148px); height: auto; background: white; border-radius: 8px; }
 .liveJoin:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }

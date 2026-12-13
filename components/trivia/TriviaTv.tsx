@@ -79,18 +79,22 @@ export default function TriviaTv({ data, joinUrl, connectionError }: {
   const category = TRIVIA_GAME_CHOICES.find(item => item.id === data.packId);
   return <main className={styles.tv} data-phase={phase}>
     <header className={styles.header}>
-      <p className={styles.eyebrow}>StageVotes Music Trivia</p>
-      {phase === 'finished' && category && <div className={styles.category}>
-        <span>{category.name}</span>
-        <span className={triviaStyles.packArtwork} data-pack={category.id} aria-hidden="true" />
-      </div>}
-      {phase !== 'lobby' && phase !== 'finished' && <div className={styles.liveHeader}>
-        <p className={styles.round}>{round === 4 ? 'Tiebreaker' : `Round ${round + 1} · ${data.roundTitle}`}</p>
-        {joinUrl && <a href={joinUrl} className={styles.liveJoin}>
+      <div className={styles.headerTitle}>
+        <p className={styles.eyebrow}>StageVotes Music Trivia</p>
+        {phase !== 'lobby' && phase !== 'finished' && <p className={styles.round}>
+          {round === 4 ? 'Tiebreaker' : `Round ${round + 1} · ${data.roundTitle}`}
+        </p>}
+      </div>
+      <div className={styles.liveHeader}>
+        {joinUrl && phase !== 'lobby' && phase !== 'finished' && <a href={joinUrl} className={styles.liveJoin}>
           <span>Scan to join</span>
           <QRCodeSVG value={joinUrl} size={128} marginSize={4} aria-hidden="true" />
         </a>}
-      </div>}
+        {category && <div className={styles.category}>
+          <span>{category.name}</span>
+          <span className={triviaStyles.packArtwork} data-pack={category.id} aria-hidden="true" />
+        </div>}
+      </div>
     </header>
     {connectionError && <p role="alert" className={styles.connection}>Connection interrupted. Reconnecting…</p>}
     <div className={styles.content} key={`${round}:${phase}`}>
