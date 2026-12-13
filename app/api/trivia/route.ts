@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { initialTrivia, type GameState } from '@/lib/musicTrivia';
+import { TRIVIA_FINAL_BANKS } from '@/lib/triviaFinalBank';
 import { rotateTrivia } from '@/lib/triviaRotation';
 import { TRIVIA_ROTATION_BANKS } from '@/lib/triviaRotationBank';
 import { isTriviaPackId } from '@/lib/triviaGameChoices';
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
       if (historyError) throw historyError;
 
       const packets = history.flatMap(game => Array.isArray(game.rounds) ? [game.rounds as GameState['rounds']] : []);
-      const state = rotateTrivia(initialTrivia(pack), TRIVIA_ROTATION_BANKS[pack], packets);
+      const state = rotateTrivia(initialTrivia(pack), { ...TRIVIA_ROTATION_BANKS[pack], final: TRIVIA_FINAL_BANKS[pack] }, packets);
       const { data: id, error } = await db.rpc('create_rotating_trivia_game', {
         p_account_id: account.id,
         p_venue_id: venueId,

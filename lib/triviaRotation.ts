@@ -6,6 +6,7 @@ export type RotationBank = {
   written: Question[];
   audio: Question[];
   tiebreakers: Question[];
+  final?: { lyrics: Question[]; facts: Question[] };
 };
 
 function normalize(value: string) {
@@ -19,7 +20,7 @@ function questionIdentity(question: Question) {
 
 // History is newest first. Never-used questions sort ahead of the least recently used.
 export function rotateTrivia(state: GameState, bank: RotationBank, history: Round[][]): GameState {
-  if (history.length === 0) return { ...state, rotationVenueLocked: true };
+  if (!bank.final && history.length === 0) return { ...state, rotationVenueLocked: true };
 
   const lastUse = new Map<string, number>();
   history.forEach((packet, index) => packet.forEach(round => round.questions.forEach(question => {
@@ -40,17 +41,28 @@ export function rotateTrivia(state: GameState, bank: RotationBank, history: Roun
   }
 
   const regular = state.rounds.slice(0, -1);
-  const written = take([...regular.flatMap(round => round.questions.filter(question => !question.cue)), ...bank.written], 30);
+  const originalFinal = regular.at(-1)!;
+  const opening = bank.final ? regular.slice(0, -1) : regular;
+  const written = take([...opening.flatMap(round => round.questions.filter(question => !question.cue)), ...bank.written], bank.final ? 20 : 30);
+  const final = bank.final ? {
+    title: 'Final Round',
+    pointsPerAnswer: 2,
+    questions: [
+      ...take([...bank.final.facts, ...originalFinal.questions], 8),
+      ...take(bank.final.lyrics, 2),
+    ],
+  } : { title: 'Final Mix', questions: written.slice(20, 30) };
   const audio = take([...regular.flatMap(round => round.questions.filter(question => question.cue)), ...bank.audio], 10);
   const tiebreakers = take([...state.rounds[state.rounds.length - 1].questions, ...bank.tiebreakers], 1);
   return {
     ...state,
     rotationVenueLocked: true,
+    ...(bank.final ? { speedBonus: 1 } : {}),
     rounds: [
-      { title: 'Warm-up', questions: written.slice(0, 10) },
+      { title: history.length ? 'Warm-up' : opening[0].title, questions: written.slice(0, 10) },
       { title: 'Name That Tune', questions: audio.map((question, index) => ({ ...question, prompt: `Clip ${index + 1}: Name the song and the artist.` })) },
-      { title: 'Music Trivia', questions: written.slice(10, 20) },
-      { title: 'Final Mix', questions: written.slice(20, 30) },
+      { title: history.length ? 'Music Trivia' : opening[2].title, questions: written.slice(10, 20) },
+      final,
       { title: 'Tiebreaker', questions: tiebreakers },
     ],
   };

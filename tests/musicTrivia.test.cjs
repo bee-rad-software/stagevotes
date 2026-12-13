@@ -195,3 +195,55 @@ test('hosts control answer pages and start each round reveal on the first page',
   g.host('answers');
   assert.equal(triviaView(g.state()).answerPage, 0);
 });
+
+test('new games rotate a ten-question double-points finale with two lyric prompts', () => {
+  const { TRIVIA_GAME_CHOICES } = require('../lib/triviaGameChoices.ts');
+  const { TRIVIA_ROTATION_BANKS } = require('../lib/triviaRotationBank.ts');
+  const { TRIVIA_FINAL_BANKS } = require('../lib/triviaFinalBank.ts');
+  const { rotateTrivia } = require('../lib/triviaRotation.ts');
+  const keys = state => state.rounds.flatMap(round => round.questions.map(question => question.cue || question.prompt));
+  for (const { id } of TRIVIA_GAME_CHOICES) {
+    const original = initialTrivia(id);
+    const bank = { ...TRIVIA_ROTATION_BANKS[id], final: TRIVIA_FINAL_BANKS[id] };
+    let previous = original;
+    const history = [];
+    for (let index = 0; index < 5; index++) {
+      const next = rotateTrivia(original, bank, history);
+      assert.deepEqual(next.rounds.map(round => round.questions.length), [10, 10, 10, 10, 1], id);
+      assert.equal(next.rounds[3].questions.filter(q => q.prompt.startsWith('Complete the lyric:')).length, 2, id);
+      assert.equal(next.rounds[3].pointsPerAnswer, 2);
+      assert.equal(next.speedBonus, 1);
+      assert.equal(new Set(keys(next)).size, 41, id);
+      if (index) assert.deepEqual(keys(next).filter(key => keys(previous).includes(key)), [], id);
+      history.unshift(next.rounds);
+      previous = next;
+    }
+  }
+});
+
+test('first complete correct submission earns speed and the final round doubles base points', () => {
+  let state = { ...structuredClone(initialTrivia()), round: 3, phase: 'open', speedBonus: 1, releasedQuestion: 1 };
+  state.rounds[3].pointsPerAnswer = 2;
+  let id = 0;
+  const action = (action, host = true, secret = '') => {
+    const result = applyTriviaAction(state, action, host, secret, () => 'speed-' + ++id);
+    state = result.next;
+    return result.secret;
+  };
+  const one = action({ type: 'join', name: 'A' }, false);
+  const two = action({ type: 'join', name: 'B' }, false);
+  const send = (secret, answers) => action({ type: 'submit', round: 3, answers }, false, secret);
+  send(one, ['wrong', 'Cleveland']);
+  send(two, ['Fleetwood Mac', 'Cleveland']);
+  send(one, ['Fleetwood Mac', 'Cleveland']); // Updating Q1 preserves Q2's priority.
+  const leaderboard = () => triviaView({ ...state, phase: 'standings' }).standings;
+  assert.deepEqual(leaderboard(), [
+    { name: 'A', points: 5, speedPoints: 1, rank: 1 },
+    { name: 'B', points: 5, speedPoints: 1, rank: 1 },
+  ]);
+  send(one, ['Fleetwood Mac', '']);
+  assert.deepEqual(leaderboard(), [
+    { name: 'B', points: 6, speedPoints: 2, rank: 1 },
+    { name: 'A', points: 2, speedPoints: 0, rank: 2 },
+  ]);
+});

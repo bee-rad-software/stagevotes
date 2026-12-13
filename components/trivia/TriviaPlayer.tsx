@@ -115,6 +115,10 @@ export default function TriviaPlayer({ data, draftKey, busy, error, connectionEr
     </section>}
     {!team && !joining && <p className={styles.panel}>Team registration is closed.</p>}
     {phase !== 'lobby' && <p className={styles.round}>{round === 4 ? 'Tiebreaker' : `Round ${round + 1} · ${data.roundTitle}`}</p>}
+    {phase === 'open' && (data.pointsPerAnswer > 1 || data.speedBonus > 0) && <p className={styles.roundScoring}>
+      {data.pointsPerAnswer > 1 && <strong>{data.pointsPerAnswer} points per correct answer. </strong>}
+      {data.speedBonus > 0 && <>First correct submission per question earns +{data.speedBonus}. Submit as you go.</>}
+    </p>}
     {team && phase === 'open' && <AnswerSheet key={round} data={data} draftKey={`${draftKey}:${round}:draft`} busy={busy} error={error} send={send} />}
     {phase === 'locked' && <section className={styles.panel} role="status">
       <h2>Round locked</h2>
@@ -131,7 +135,8 @@ export default function TriviaPlayer({ data, draftKey, busy, error, connectionEr
       {data.standings.length ? <table className={styles.scores}>
         <thead><tr><th scope="col">Place</th><th scope="col">Team</th><th scope="col">Points</th></tr></thead>
         <tbody>{data.standings.map(row => <tr key={row.name} data-team={row.name === team?.name}>
-          <td>{row.rank}</td><td>{row.name}{row.name === team?.name && <span>Your team</span>}</td><td>{row.points}</td>
+          <td>{row.rank}</td><td>{row.name}{row.name === team?.name && <span>Your team</span>}</td>
+          <td>{row.points}{Boolean(row.speedPoints) && <span>+{row.speedPoints} speed included</span>}</td>
         </tr>)}</tbody>
       </table> : <p>No teams joined this game.</p>}
     </section>}
