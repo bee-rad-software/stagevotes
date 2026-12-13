@@ -34,7 +34,8 @@ async function handle(request: Request, { params }: Context) {
       if (!action) return json(view(state, secret, data.revision));
       // Other teams can submit without invalidating a host action; changes to
       // the phase or question do invalidate an action from a stale host tab.
-      if (host && (action.phase !== state.phase || action.round !== state.round || action.question !== state.question)) {
+      if (host && (action.phase !== state.phase || action.round !== state.round || action.question !== state.question ||
+          (action.type === 'answer-page' && action.answerPage !== (state.answerPage ?? 0)))) {
         return json({ error: 'The game changed. Check the latest round and try again.' }, 409);
       }
       let mutation;

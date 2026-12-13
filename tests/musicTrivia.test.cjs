@@ -170,3 +170,28 @@ test('teams can join between rounds and during later questions until the game fi
   assert.equal(g.state().teams[3].sheets[0], undefined);
   assert.throws(() => applyTriviaAction({ ...g.state(), phase: 'finished' }, { type: 'join', name: 'Too late' }, false, '', () => 'unused'), /registration is closed/);
 });
+
+test('hosts control answer pages and start each round reveal on the first page', () => {
+  const g = game(), team = g.join('Table One');
+  g.host('start');
+  assert.throws(() => g.act({ type: 'answer-page', step: 1 }), /during the reveal/);
+  for (let i = 1; i < 10; i++) g.advance();
+  g.host('lock');
+  g.host('answers');
+  assert.equal(triviaView(g.state()).answerPage, 0);
+  assert.equal(triviaView(g.state()).answerPageSize, 4);
+  assert.throws(() => g.act({ type: 'answer-page', step: 1 }, false, team), /before submitting/);
+  g.act({ type: 'answer-page', step: 1 });
+  g.act({ type: 'answer-page', step: 1 });
+  assert.equal(triviaView(g.state()).answerPage, 2);
+  assert.equal(triviaView(g.state(), team).questions.length, 10);
+  assert.throws(() => g.act({ type: 'answer-page', step: 1 }), /page is unavailable/);
+  g.act({ type: 'answer-page', step: -1 });
+  assert.equal(triviaView(g.state()).answerPage, 1);
+  g.host('standings');
+  g.host('next');
+  for (let i = 1; i < 10; i++) g.advance();
+  g.host('lock');
+  g.host('answers');
+  assert.equal(triviaView(g.state()).answerPage, 0);
+});
