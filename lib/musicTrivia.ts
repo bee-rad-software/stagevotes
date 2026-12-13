@@ -459,7 +459,7 @@ const TRIVIA_PACKS: Record<TriviaPackId, Round[]> = {
   'bar-favorites': BAR_FAVORITES,
 };
 
-type Team = { id: string; name: string; secret: string; sheets: Record<number, string[]>; overrides: Record<number, Record<number, boolean>>; answerOrder?: Record<number, Record<number, number>> };
+type Team = { paper?: boolean; id: string; name: string; secret: string; sheets: Record<number, string[]>; overrides: Record<number, Record<number, boolean>>; answerOrder?: Record<number, Record<number, number>> };
 export type GameState = {
   round: number; question: number; releasedQuestion: number; phase: 'lobby' | 'open' | 'locked' | 'answers' | 'standings' | 'finished';
   teams: Team[]; rounds: Round[]; rotationVenueLocked?: boolean; answerPage?: number; speedBonus?: number; submissionSequence?: number; packId?: TriviaPackId; run?: number; deleted?: boolean;
@@ -475,12 +475,36 @@ export const marks = (game: GameState, team: Team, index: number) => parts(game.
 const ANSWER_PAGE_SIZE = 4;
 const fail = (message: string): never => { throw new Error(message); };
 
+function registerTeam(game: GameState, rawName: unknown, uuid: () => string, paper = false) {
+  if (game.phase === 'finished') fail('Team registration is closed.');
+  if (typeof rawName !== 'string') return fail('Enter a team name.');
+  const name = rawName.trim().replace(/\s+/g, ' ');
+  if (!name || name.length > 40) fail('Enter a team name of up to 40 characters.');
+  if (game.teams.length >= 40) fail('This game already has 40 teams.');
+  if (game.teams.some(team => team.name.toLowerCase() === name.toLowerCase())) fail('That team name is taken.');
+  const secret = uuid();
+  game.teams.push({ id: uuid(), secret, name, sheets: {}, overrides: {}, ...(paper ? { paper: true } : {}) });
+  return secret;
+}
+
 export function applyTriviaAction(game: GameState, action: Record<string, unknown>, host: boolean, teamSecret: string, uuid: () => string) {
   const next = structuredClone(game);
   const { phase, round, question } = game;
   const questions = game.rounds[round].questions;
   if (host) {
     switch (action.type) {
+      case 'add-paper-team':
+        registerTeam(next, action.name, uuid, true);
+        break;
+      case 'paper-tiebreaker': {
+        const team = next.teams.find(item => item.paper && item.id === action.teamId);
+        if (phase !== 'locked' || round !== game.rounds.length - 1 || !team) return fail('This paper tiebreaker cannot be changed.');
+        if (typeof action.year !== 'string' || !/^(\d{4})?$/.test(action.year.trim())) return fail('Enter a four-digit year.');
+        const year = action.year.trim();
+        if (year) team.sheets[round] = [year];
+        else delete team.sheets[round];
+        break;
+      }
       case 'restart':
         return { next: {
           ...next, phase: 'lobby' as const, round: 0, question: 0, releasedQuestion: 0, answerPage: 0,
@@ -540,17 +564,10 @@ export function applyTriviaAction(game: GameState, action: Record<string, unknow
   }
   if (action.type === 'join') {
     if (game.teams.some(t => t.secret === teamSecret)) fail('This phone has already joined a team.');
-    if (phase === 'finished') fail('Team registration is closed.');
-    if (typeof action.name !== 'string') fail('Enter a team name.');
-    const name = (action.name as string).trim().replace(/\s+/g, ' ');
-    if (!name || name.length > 40) fail('Enter a team name of up to 40 characters.');
-    if (game.teams.length >= 40) fail('This game already has 40 teams.');
-    if (game.teams.some(t => t.name.toLowerCase() === name.toLowerCase())) fail('That team name is taken.');
-    const secret = uuid();
-    next.teams.push({ id: uuid(), secret, name, sheets: {}, overrides: {} });
+    const secret = registerTeam(next, action.name, uuid);
     return { next, secret };
   }
-  const team = next.teams.find(t => t.secret === teamSecret);
+  const team = next.teams.find(t => !t.paper && t.secret === teamSecret);
   if (!team || action.type !== 'submit') return fail('Join your team on this phone before submitting.');
   if (phase !== 'open' || action.round !== round) fail('This round is no longer accepting answers.');
   if (!Array.isArray(action.answers)) return fail('Invalid answer sheet.');
@@ -614,7 +631,7 @@ function triviaScores(game: GameState) {
 export function triviaView(game: GameState, secret = '') {
   const { round, question, phase } = game;
   const current = game.rounds[round];
-  const team = secret ? game.teams.find(t => t.secret === secret) : undefined;
+  const team = secret ? game.teams.find(t => !t.paper && t.secret === secret) : undefined;
   const showAnswers = ['answers', 'standings', 'finished'].includes(phase);
   const showStandings = ['standings', 'finished'].includes(phase);
   const last = game.rounds.length - 1;
@@ -649,7 +666,8 @@ export function triviaHostView(game: GameState) {
   const questions = game.rounds[game.round].questions;
   const current = questions[game.question];
   const answerOffset = questions.slice(0, game.question).reduce((count, question) => count + question.parts.length, 0);
-  const questionSubmittedCount = game.teams.filter(team =>
+  const phoneTeams = game.teams.filter(team => !team.paper);
+  const questionSubmittedCount = phoneTeams.filter(team =>
     current.parts.every((_, index) => Boolean(team.sheets[game.round]?.[answerOffset + index]?.trim())),
   ).length;
 
@@ -658,11 +676,12 @@ export function triviaHostView(game: GameState) {
     packet: game.rounds,
     cue: current.cue,
     questionSubmittedCount,
+    paperTeamCount: game.teams.length - phoneTeams.length,
     review: game.phase === 'locked' ? game.teams.map(t => ({
-      id: t.id, name: t.name, submitted: !!t.sheets[game.round],
+      id: t.id, name: t.name, paper: !!t.paper, submitted: !!t.sheets[game.round],
       answers: t.sheets[game.round] || [], marks: marks(game, t, game.round),
     })) : [],
     answerKey: game.phase === 'locked' ? parts(game.rounds[game.round]).map(p => p.answer) : [],
-    submittedCount: game.teams.filter(t => !!t.sheets[game.round]).length,
+    submittedCount: phoneTeams.filter(t => !!t.sheets[game.round]).length,
   };
 }

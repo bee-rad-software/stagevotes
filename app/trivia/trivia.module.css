@@ -223,3 +223,10 @@
 .historyStatus[data-phase="lobby"] { background: #34435b; color: #e2e8f0; }
 .historyActions a { display: inline-flex; align-items: center; text-decoration: none; }
 .historyActions button:focus-visible, .historyActions a:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 3px; }
+
+.metrics { flex-wrap: wrap; }
+.paperForm { display: grid; gap: 8px; margin-top: 14px; }
+.paperForm label { display: grid; gap: 4px; color: #baccdf; font-size: .86rem; }
+.paperForm input { width: 100%; margin: 0; padding: 8px 10px; border: 1px solid #64748b; border-radius: 8px; background: #0b1423; color: #fff; font: inherit; }
+.paperForm button { justify-self: start; }
+.paperMarks { list-style: none; padding: 0; }
