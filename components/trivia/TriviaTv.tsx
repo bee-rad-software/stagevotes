@@ -1,11 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Trophy } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import type { triviaView } from '@/lib/musicTrivia';
+import { TRIVIA_GAME_CHOICES, type TriviaPackId } from '@/lib/triviaGameChoices';
+import triviaStyles from '@/app/trivia/trivia.module.css';
 import styles from './TriviaTv.module.css';
 
-type TvState = ReturnType<typeof triviaView> & { title: string };
+type TvState = ReturnType<typeof triviaView> & { title: string; packId?: TriviaPackId };
 const TEAMS_PER_PAGE = 5;
 
 function useCarousel(count: number) {
@@ -37,21 +40,29 @@ function Answers({ questions, answerPage: page = 0, answerPageSize: pageSize = 4
 
 function Scoreboard({ standings, finished }: { standings: TvState['standings']; finished: boolean }) {
   const champion = finished && standings[0]?.rank === 1 && standings[1]?.rank !== 1 ? standings[0] : null;
+  const tied = finished && standings[1]?.rank === 1;
   const teams = champion ? standings.slice(1) : standings;
-  const count = Math.ceil(teams.length / TEAMS_PER_PAGE);
+  const pageSize = champion ? 3 : TEAMS_PER_PAGE;
+  const count = Math.ceil(teams.length / pageSize);
   const page = useCarousel(count);
-  const offset = page * TEAMS_PER_PAGE;
+  const offset = page * pageSize;
   return <>
-    {champion ? <section className={styles.champion}>
-      <p className={styles.eyebrow}>Trivia champions</p>
-      <h2>{champion.name}</h2>
-      <p className={styles.championScore}>{champion.points} points</p>
-    </section> : <h2 className={styles.sectionTitle}>
-      {finished ? standings.length > 1 && standings[1].rank === 1 ? 'Tied for first' : 'Final standings' : 'Leaderboard'}
-    </h2>}
+    {champion || tied ? <section className={styles.champion} data-solo={teams.length === 0}>
+      <div className={styles.trophyStage} aria-hidden="true"><Trophy strokeWidth={1.4} /></div>
+      <div className={styles.championTitle}>
+        <p className={styles.eyebrow}>Final results</p>
+        <h2>{champion ? champion.name : 'Tied for first'}</h2>
+        {champion && <p className={styles.championLabel}>Trivia champions</p>}
+      </div>
+      {champion && <div className={styles.championScore}>
+        <strong>{champion.points}</strong>
+        <span>{champion.points === 1 ? 'Point' : 'Points'}</span>
+        {Boolean(champion.speedPoints) && <small>Includes +{champion.speedPoints} speed</small>}
+      </div>}
+    </section> : <h2 className={styles.sectionTitle}>{finished ? 'Final standings' : 'Leaderboard'}</h2>}
     {teams.length > 0 && <table className={styles.scores} aria-label={finished ? 'Final standings' : 'Current standings'}>
       <thead><tr><th scope="col">Place</th><th scope="col">Team</th><th scope="col">Points</th></tr></thead>
-      <tbody>{teams.slice(offset, offset + TEAMS_PER_PAGE).map(team => <tr key={team.name} data-rank={team.rank}>
+      <tbody>{teams.slice(offset, offset + pageSize).map(team => <tr key={team.name} data-rank={team.rank}>
         <td>{team.rank}</td><td>{team.name}{Boolean(team.speedPoints) && <small> · +{team.speedPoints} speed</small>}</td><td>{team.points}</td>
       </tr>)}</tbody>
     </table>}
@@ -65,16 +76,25 @@ export default function TriviaTv({ data, joinUrl, connectionError }: {
 }) {
   const { phase, question, round } = data;
   const current = data.questions[question];
+  const category = TRIVIA_GAME_CHOICES.find(item => item.id === data.packId);
   return <main className={styles.tv} data-phase={phase}>
     <header className={styles.header}>
-      <p className={styles.eyebrow}>StageVotes Music Trivia</p>
-      {phase !== 'lobby' && phase !== 'finished' && <div className={styles.liveHeader}>
-        <p className={styles.round}>{round === 4 ? 'Tiebreaker' : `Round ${round + 1} · ${data.roundTitle}`}</p>
-        {joinUrl && <a href={joinUrl} className={styles.liveJoin}>
+      <div className={styles.headerTitle}>
+        <p className={styles.eyebrow}>StageVotes Music Trivia</p>
+        {phase !== 'lobby' && phase !== 'finished' && <p className={styles.round}>
+          {round === 4 ? 'Tiebreaker' : `Round ${round + 1} · ${data.roundTitle}`}
+        </p>}
+      </div>
+      <div className={styles.liveHeader}>
+        {joinUrl && phase !== 'lobby' && phase !== 'finished' && <a href={joinUrl} className={styles.liveJoin}>
           <span>Scan to join</span>
           <QRCodeSVG value={joinUrl} size={128} marginSize={4} aria-hidden="true" />
         </a>}
-      </div>}
+        {category && <div className={styles.category}>
+          <span>{category.name}</span>
+          <span className={triviaStyles.packArtwork} data-pack={category.id} aria-hidden="true" />
+        </div>}
+      </div>
     </header>
     {connectionError && <p role="alert" className={styles.connection}>Connection interrupted. Reconnecting…</p>}
     <div className={styles.content} key={`${round}:${phase}`}>

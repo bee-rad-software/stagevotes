@@ -61,7 +61,7 @@ export async function POST(request: Request) {
       if (historyError) throw historyError;
 
       const packets = history.flatMap(game => Array.isArray(game.rounds) ? [game.rounds as GameState['rounds']] : []);
-      const state = rotateTrivia(initialTrivia(pack), { ...TRIVIA_ROTATION_BANKS[pack], final: TRIVIA_FINAL_BANKS[pack] }, packets);
+      const state = rotateTrivia({ ...initialTrivia(pack), packId: pack }, { ...TRIVIA_ROTATION_BANKS[pack], final: TRIVIA_FINAL_BANKS[pack] }, packets);
       const { data: id, error } = await db.rpc('create_rotating_trivia_game', {
         p_account_id: account.id,
         p_venue_id: venueId,
