@@ -522,7 +522,7 @@ export function applyTriviaAction(game: GameState, action: Record<string, unknow
   }
   if (action.type === 'join') {
     if (game.teams.some(t => t.secret === teamSecret)) fail('This phone has already joined a team.');
-    if (!['lobby', 'open'].includes(phase) || round !== 0) fail('Team registration is closed.');
+    if (phase === 'finished') fail('Team registration is closed.');
     if (typeof action.name !== 'string') fail('Enter a team name.');
     const name = (action.name as string).trim().replace(/\s+/g, ' ');
     if (!name || name.length > 40) fail('Enter a team name of up to 40 characters.');

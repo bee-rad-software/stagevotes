@@ -149,3 +149,24 @@ test('each theme can run consecutive games at the same venue without repeating a
     assert.deepEqual(keys(rotateTrivia(original, TRIVIA_ROTATION_BANKS[id], [])), keys(original), id);
   }
 });
+
+test('teams can join between rounds and during later questions until the game finishes', () => {
+  const g = game();
+  g.host('start');
+  for (let i = 1; i < 10; i++) g.advance();
+  g.host('lock');
+  const late = g.join('Joined during review');
+  assert.throws(() => g.submit(late, ['Queen']), /no longer accepting/);
+  g.host('answers');
+  g.join('Joined during answers');
+  g.host('standings');
+  g.join('Joined during standings');
+  g.host('next');
+  g.advance();
+  const later = g.join('Joined in round two');
+  g.submit(later, ['', '', 'September', 'Earth, Wind & Fire']);
+  assert.equal(triviaView(g.state(), later).team.answers[2], 'September');
+  assert.equal(triviaHostView(g.state()).questionSubmittedCount, 1);
+  assert.equal(g.state().teams[3].sheets[0], undefined);
+  assert.throws(() => applyTriviaAction({ ...g.state(), phase: 'finished' }, { type: 'join', name: 'Too late' }, false, '', () => 'unused'), /registration is closed/);
+});
