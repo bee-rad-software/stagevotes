@@ -103,7 +103,10 @@ export default function TriviaGame() {
   const hostAction = (type: string, extras: Action = {}) => void send({ type, phase, round, question, ...extras });
   return <>
   {host && print && data.packet && <main className={styles.print}>
-    <div className={styles.printButtons}><Button onClick={() => setPrint(false)}>Back to game</Button><Button onClick={() => window.print()}>Print packet</Button></div>
+    <div className={styles.printButtons}>
+      <Button onClick={() => setPrint(false)}>Back to game</Button>
+      <Button primary onClick={() => window.print()}>Print packet</Button>
+    </div>
     <article><h1>{data.title} — team answer sheet</h1><p>Team: __________________________________</p>
       {data.packet.map(r => <section key={r.title}><h2>{r.title}</h2><ol>{r.questions.map((q, j) =>
         <li key={j}>{q.parts.map((p, k) => <span key={k}>{p.label}: ____________________ &nbsp; </span>)}</li>)}</ol></section>)}
