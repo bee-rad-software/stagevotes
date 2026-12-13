@@ -70,9 +70,13 @@ export default function TriviaTv({ data, joinUrl, connectionError }: {
   return <main className={styles.tv} data-phase={phase}>
     <header className={styles.header}>
       <p className={styles.eyebrow}>StageVotes Music Trivia</p>
-      {phase !== 'lobby' && phase !== 'finished' && <p className={styles.round}>
-        {round === 4 ? 'Tiebreaker' : `Round ${round + 1} · ${data.roundTitle}`}
-      </p>}
+      {phase !== 'lobby' && phase !== 'finished' && <div className={styles.liveHeader}>
+        <p className={styles.round}>{round === 4 ? 'Tiebreaker' : `Round ${round + 1} · ${data.roundTitle}`}</p>
+        {joinUrl && <a href={joinUrl} className={styles.liveJoin}>
+          <span>Scan to join</span>
+          <QRCodeSVG value={joinUrl} size={128} marginSize={4} aria-hidden="true" />
+        </a>}
+      </div>}
     </header>
     {connectionError && <p role="alert" className={styles.connection}>Connection interrupted. Reconnecting…</p>}
     <div className={styles.content} key={`${round}:${phase}`}>

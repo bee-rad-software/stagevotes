@@ -90,7 +90,7 @@ export default function TriviaPlayer({ data, draftKey, busy, error, connectionEr
 }) {
   const [name, setName] = useState('');
   const { phase, round, team } = data;
-  const joining = !team && round === 0 && (phase === 'lobby' || phase === 'open');
+  const joining = !team && phase !== 'finished';
   return <main className={styles.player}>
     <header className={styles.header}>
       <p className={styles.label}>StageVotes Music Trivia</p>
