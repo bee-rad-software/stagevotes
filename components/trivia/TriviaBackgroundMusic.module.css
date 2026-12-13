@@ -10,8 +10,34 @@
 .heading span { color: #baccdf; overflow-wrap: anywhere; font-size: .85rem; }
 .controls { margin-top: 8px; }
 .controls label { color: #d6e3f2; font-size: .85rem; }
-.controls input[type="file"] { max-width: 100%; }
-.volume { display: flex; align-items: center; gap: 6px; }
-.volume input { width: 100px; accent-color: #5dd8fa; }
+.fileButton { display: inline-flex; align-items: center; position: relative; cursor: pointer; }
+.fileButton input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.fileButton:has(:focus-visible) { outline: 2px solid #7dd3fc; outline-offset: 3px; }
+.volume {
+  display: grid;
+  grid-template-columns: auto minmax(78px, 1fr) 4ch;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 280px);
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid #34435b;
+  border-radius: 10px;
+  color: #d6e3f2;
+  font-size: .85rem;
+}
+.volume input { width: 100%; min-width: 0; margin: 0; padding: 0; accent-color: #5dd8fa; cursor: pointer; }
+.volume input:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 3px; }
+.volume output { text-align: right; font-variant-numeric: tabular-nums; color: #a5e5ff; font-weight: 700; }
+:global(.sv-trivia-clip-controls) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .music p { margin: 6px 0 0; color: #baccdf; font-size: .85rem; }
 .music p:empty { display: none; }

@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
-import TriviaBackgroundMusic, { isTriviaAudioFile, triviaAudioAccept } from './TriviaBackgroundMusic';
+import TriviaBackgroundMusic, { isTriviaAudioFile, triviaAudioAccept, TriviaVolume } from './TriviaBackgroundMusic';
 
 type Cue = { id: string; label: string; title: string };
 
-function ClipPlayer({ source, onActive }: { source: File | string; onActive: (active: boolean) => void }) {
+function ClipPlayer({ source, onActive, volume, setVolume }: {
+  source: File | string; onActive: (active: boolean) => void; volume: number; setVolume: (value: number) => void;
+}) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const request = useRef(0);
   const [playing, setPlaying] = useState(false);
@@ -25,6 +27,10 @@ function ClipPlayer({ source, onActive }: { source: File | string; onActive: (ac
       if (typeof source !== 'string') URL.revokeObjectURL(url);
     };
   }, [source, onActive]);
+
+  useEffect(() => {
+    if (audio.current) audio.current.volume = volume / 100;
+  }, [volume]);
 
   async function play() {
     const element = audio.current;
@@ -65,10 +71,13 @@ function ClipPlayer({ source, onActive }: { source: File | string; onActive: (ac
         setError('Could not load this audio file. Try an MP3 or WAV.');
       }} />
     <p>{typeof source === 'string' ? 'Playing from the venue library' : `Selected file: ${source.name}`}</p>
-    <button type="button" className="sv-btn sv-btn-primary" onClick={() => void play()}>
-      {playing ? 'Restart clip' : 'Play clip'}
-    </button>{' '}
-    <button type="button" className="sv-btn sv-btn-secondary" onClick={stop}>Stop clip</button>
+    <div className="sv-trivia-clip-controls">
+      <button type="button" className="sv-btn sv-btn-primary" onClick={() => void play()}>
+        {playing ? 'Restart clip' : 'Play clip'}
+      </button>
+      <button type="button" className="sv-btn sv-btn-secondary" onClick={stop}>Stop clip</button>
+      <TriviaVolume label="Clip volume" value={volume} onChange={setVolume} />
+    </div>
     <p role="status">{error || (playing ? 'Playing on this computer.' : '')}</p>
   </>;
 }
@@ -92,6 +101,7 @@ export default function TriviaAudio({ gameId, cues, currentId, lobby, background
 }) {
   const background = useRef<HTMLAudioElement>(null);
   const [clipActive, setClipActive] = useState(false);
+  const [clipVolume, setClipVolume] = useState(100);
   const onClipActive = useCallback((active: boolean) => {
     if (active) background.current?.pause();
     setClipActive(active);
@@ -144,7 +154,7 @@ export default function TriviaAudio({ gameId, cues, currentId, lobby, background
   return <>
     {!finished && <TriviaBackgroundMusic audio={background} blocked={clipActive || backgroundBlocked} />}
     {currentId && (active
-      ? <ClipPlayer key={`${currentId}:${local?.version ?? 'saved'}`} source={active} onActive={onClipActive} />
+      ? <ClipPlayer key={`${currentId}:${local?.version ?? 'saved'}`} source={active} onActive={onClipActive} volume={clipVolume} setVolume={setClipVolume} />
       : <p>No file selected for this question. Add it in Audio setup or play it from your own player.</p>)}
     {children}
     {!!cues.length && <details open={lobby || undefined}>

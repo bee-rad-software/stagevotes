@@ -3388,29 +3388,29 @@ overflow: hidden;
   font-weight:750;
   color:var(--sv-muted);
 }
-:is(.sv-app, .sv-singer-shell, .sv-mobile-page) :is(.sv-btn, .btn-small, .sv-song-add-button, .sv-song-submit-button, .sv-photo-button) {
+:is(.sv-app, .sv-singer-shell, .sv-mobile-page, .sv-trivia-host) :is(.sv-btn, .btn-small, .sv-song-add-button, .sv-song-submit-button, .sv-photo-button) {
   min-height:44px;
   border-radius:10px;
   font-size:14px;
   font-weight:750;
   line-height:1.35;
 }
-:is(.sv-app, .sv-singer-shell, .sv-mobile-page) :is(.sv-btn-primary, .sv-song-submit-button) {
+:is(.sv-app, .sv-singer-shell, .sv-mobile-page, .sv-trivia-host) :is(.sv-btn-primary, .sv-song-submit-button) {
   color:#fff;
   background:#c2410c;
   border-color:#c2410c;
   box-shadow:none;
 }
-:is(.sv-app, .sv-singer-shell, .sv-mobile-page) :is(.sv-btn-secondary, .sv-photo-button) {
+:is(.sv-app, .sv-singer-shell, .sv-mobile-page, .sv-trivia-host) :is(.sv-btn-secondary, .sv-photo-button) {
   color:#bae6fd;
   background:#142238;
   border:1px solid #34435b;
   box-shadow:none;
 }
-:is(.sv-app, .sv-singer-shell, .sv-mobile-page) :is(.sv-btn-primary, .sv-song-submit-button):hover:not(:disabled) {
+:is(.sv-app, .sv-singer-shell, .sv-mobile-page, .sv-trivia-host) :is(.sv-btn-primary, .sv-song-submit-button):hover:not(:disabled) {
   background:#9a3412;
 }
-:is(.sv-app, .sv-singer-shell, .sv-mobile-page) :is(.sv-btn, .btn-small, .sv-song-add-button, .sv-song-submit-button, .sv-photo-button):focus-visible {
+:is(.sv-app, .sv-singer-shell, .sv-mobile-page, .sv-trivia-host) :is(.sv-btn, .btn-small, .sv-song-add-button, .sv-song-submit-button, .sv-photo-button):focus-visible {
   outline:2px solid #7dd3fc;
   outline-offset:3px;
 }
