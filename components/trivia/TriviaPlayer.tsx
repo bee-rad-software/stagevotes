@@ -43,10 +43,10 @@ function AnswerSheet({ data, draftKey, busy, error, send }: {
     if (questions[target]) setReview(target === data.question ? null : target);
   }
 
-  function setAnswer(index: number, value: string) {
+  function setAnswer(answerIndex: number, value: string) {
     setReview(index);
     const next = [...draft];
-    next[index] = value;
+    next[answerIndex] = value;
     setDraft(next);
     setDirty(true);
     try { localStorage.setItem(draftKey, JSON.stringify(Array.from(next, answer => answer ?? ''))); } catch { /* Storage is optional. */ }
