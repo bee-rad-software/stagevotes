@@ -59,8 +59,8 @@ function Scoreboard({ standings, finished }: { standings: TvState['standings']; 
         <span>{champion.points === 1 ? 'Point' : 'Points'}</span>
         {Boolean(champion.speedPoints) && <small>Includes +{champion.speedPoints} speed</small>}
       </div>}
-    </section> : <h2 className={styles.sectionTitle}>{finished ? 'Final standings' : 'Leaderboard'}</h2>}
-    {teams.length > 0 && <table className={styles.scores} aria-label={finished ? 'Final standings' : 'Current standings'}>
+    </section> : <h2 className={styles.sectionTitle}>{finished ? 'Final standings' : 'Round standings'}</h2>}
+    {teams.length > 0 && <table className={styles.scores} aria-label={finished ? 'Final standings' : 'Round standings'}>
       <thead><tr><th scope="col">Place</th><th scope="col">Team</th><th scope="col">Points</th></tr></thead>
       <tbody>{teams.slice(offset, offset + pageSize).map(team => <tr key={team.name} data-rank={team.rank}>
         <td>{team.rank}</td><td>{team.name}{Boolean(team.speedPoints) && <small> · +{team.speedPoints} speed</small>}</td><td>{team.points}</td>

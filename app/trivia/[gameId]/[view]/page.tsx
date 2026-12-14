@@ -187,7 +187,7 @@ export default function TriviaGame() {
                     Next answer page
                   </Button>}
                 </>}
-                <Button primary={!hasNextAnswerPage} disabled={busy} onClick={() => hostAction('standings')}>Reveal standings on TV</Button>
+                <Button primary={!hasNextAnswerPage} disabled={busy} onClick={() => hostAction('standings')}>Reveal round standings on TV</Button>
               </>}
               {phase === 'standings' && <Button primary disabled={busy} onClick={() => hostAction('next')}>{isTie ? 'Finish game' : round === 3 ? 'Open tiebreaker' : 'Open next round'}</Button>}
               {phase === 'standings' && round === 3 && <Button disabled={busy} onClick={() => hostAction('finish')}>Finish without tiebreaker</Button>}
@@ -250,7 +250,7 @@ export default function TriviaGame() {
     {phase === 'answers' && <section className={styles.card}><h2>Answers</h2><ol>{data.questions.map((q, i) => <li key={i}>
       {q.prompt} <strong>{q.parts.map(p => p.answer).join(' · ')}</strong>
     </li>)}</ol></section>}
-    {standings && <section className={styles.card}><h2>{phase === 'finished' ? 'Final standings' : 'Standings'}</h2><Standings data={data.standings} /></section>}
+    {standings && <section className={styles.card}><h2>{phase === 'finished' ? 'Final standings' : 'Round standings'}</h2><Standings data={data.standings} /></section>}
   </main>
   </>;
 }

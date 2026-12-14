@@ -161,7 +161,7 @@ export default function TriviaPlayer({ data, draftKey, busy, error, connectionEr
       </li>)}</ol>
     </section>}
     {(phase === 'standings' || phase === 'finished') && <section className={styles.panel}>
-      <h2>{phase === 'finished' ? 'Final standings' : 'Leaderboard'}</h2>
+      <h2>{phase === 'finished' ? 'Final standings' : 'Round standings'}</h2>
       {data.standings.length ? <table className={styles.scores}>
         <thead><tr><th scope="col">Place</th><th scope="col">Team</th><th scope="col">Points</th></tr></thead>
         <tbody>{data.standings.map(row => <tr key={row.name} data-team={row.name === team?.name}>

@@ -66,6 +66,7 @@ test('a complete game supports revisions, manual scoring, lock, and cumulative n
       g.submit(two, ['Are You Gonna Be My Girl', 'Jet']);
     }
     g.publish();
+    assert.deepEqual(triviaView(g.state()).standings.map(team => team.points), round === 1 ? [2, 2] : [0, 0]);
   }
   g.host('next');
   assert.throws(() => g.submit(two, ['1975'], 3), /no longer/);
@@ -296,10 +297,11 @@ test('hosts can register and score paper teams, including their written tiebreak
   g.act({ type: 'paper-tiebreaker', teamId: paper.id, year: '1976' });
   g.host('answers');
   g.host('standings');
+  assert.deepEqual(triviaView(g.state()).standings.map(team => team.points), [0, 0]);
+  g.host('next');
   assert.deepEqual(triviaView(g.state()).standings, [
     { name: 'Paper Team', points: 1, rank: 1 },
     { name: 'Phone Team', points: 1, rank: 2 },
   ]);
-  g.host('next');
   assert.throws(() => g.act({ type: 'add-paper-team', name: 'Too late' }), /registration is closed/);
 });
