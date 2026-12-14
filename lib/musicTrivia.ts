@@ -597,9 +597,11 @@ export function applyTriviaAction(game: GameState, action: Record<string, unknow
 
 function triviaScores(game: GameState) {
   const scores = game.teams.map(() => ({ points: 0, speedPoints: 0 }));
-  const rounds = game.rounds.slice(0, Math.min(game.round + 1, game.rounds.length - 1));
+  const firstRound = game.phase === 'standings' ? game.round : 0;
+  const rounds = game.rounds.slice(firstRound, Math.min(game.round + 1, game.rounds.length - 1));
 
-  rounds.forEach((round, ri) => {
+  rounds.forEach((round, index) => {
+    const ri = firstRound + index;
     const teamMarks = game.teams.map(team => marks(game, team, ri));
     teamMarks.forEach((marks, index) => {
       scores[index].points += marks.filter(Boolean).length * (round.pointsPerAnswer ?? 1);
