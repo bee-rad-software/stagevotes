@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { triviaView } from '@/lib/musicTrivia';
 import styles from './TriviaPlayer.module.css';
 
@@ -11,6 +11,8 @@ function AnswerSheet({ data, draftKey, busy, error, send }: {
   data: Game; draftKey: string; busy: boolean; error: string; send: GameAction;
 }) {
   const [draft, setDraft] = useState<string[]>(data.team?.answers ?? []);
+  const [review, setReview] = useState<number | null>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const [dirty, setDirty] = useState(false);
 
   useEffect(() => {
@@ -34,9 +36,17 @@ function AnswerSheet({ data, draftKey, busy, error, send }: {
   });
   const answered = questions.filter(question => question.complete).length;
 
-  function setAnswer(index: number, value: string) {
+  const index = review ?? data.question;
+  const question = questions[index];
+
+  function navigate(target: number) {
+    if (questions[target]) setReview(target === data.question ? null : target);
+  }
+
+  function setAnswer(answerIndex: number, value: string) {
+    setReview(index);
     const next = [...draft];
-    next[index] = value;
+    next[answerIndex] = value;
     setDraft(next);
     setDirty(true);
     try { localStorage.setItem(draftKey, JSON.stringify(Array.from(next, answer => answer ?? ''))); } catch { /* Storage is optional. */ }
@@ -45,24 +55,40 @@ function AnswerSheet({ data, draftKey, busy, error, send }: {
   return <form className={styles.sheet} onSubmit={async event => {
     event.preventDefault();
     if (await send({ type: 'submit', round: data.round, answers: Array.from({ length: total }, (_, index) => draft[index] ?? '') })) {
+      if (index === data.question) setReview(null);
       setDirty(false);
       try { localStorage.removeItem(draftKey); } catch { /* Storage is optional. */ }
     }
   }}>
     <section className={styles.progress} aria-label="Round progress">
-      <div><strong>{answered} of {questions.length} available answered</strong><span>{data.questionCount} in round</span></div>
-      <progress aria-label="Available questions answered" value={answered} max={questions.length || 1} />
+      <div><strong>{answered} of {questions.length} filled in</strong>
+        {index !== data.question && <button type="button" onClick={() => navigate(data.question)}>Live · Q{data.question + 1} →</button>}
+      </div>
       <nav className={styles.jump} aria-label="Available questions">
-        {questions.map((question, index) => <a key={index} href={`#trivia-question-${index + 1}`}
-          aria-label={`Question ${index + 1}${question.complete ? ', answered' : ', incomplete'}`}
-          aria-current={index === data.question ? 'step' : undefined} data-complete={question.complete}>
-          {index + 1}
-        </a>)}
+        {questions.map((item, number) => <button key={number} type="button" onClick={() => navigate(number)}
+          aria-label={`Question ${number + 1}, ${item.complete ? 'filled in' : 'incomplete'}`}
+          aria-current={number === index ? 'step' : undefined} data-complete={item.complete}>
+          {number + 1}
+        </button>)}
       </nav>
     </section>
-    {questions.map((question, index) => <fieldset key={index} className={styles.question} disabled={busy}
-      id={`trivia-question-${index + 1}`}>
-      <legend><span>Question {index + 1}</span>{question.prompt}</legend>
+    <fieldset key={index} className={styles.question} disabled={busy}
+      onTouchStart={event => {
+        const point = event.touches[0];
+        touch.current = event.touches.length === 1 && !(event.target instanceof HTMLInputElement)
+          ? { x: point.clientX, y: point.clientY } : null;
+      }}
+      onTouchEnd={event => {
+        const start = touch.current;
+        touch.current = null;
+        if (!start) return;
+        const point = event.changedTouches[0];
+        const dx = point.clientX - start.x;
+        if (Math.abs(dx) > Math.max(48, Math.abs(point.clientY - start.y) * 2)) {
+          navigate(index + (dx < 0 ? 1 : -1));
+        }
+      }}>
+      <legend><span>Question {index + 1} of {data.questionCount}</span>{question.prompt}</legend>
       {question.options ? question.options.map((option, optionIndex) => (
         <label className={styles.option} data-selected={draft[question.start] === option} key={option}>
           <input type="radio" name={`answer-${question.start}`} checked={draft[question.start] === option}
@@ -75,11 +101,15 @@ function AnswerSheet({ data, draftKey, busy, error, send }: {
             onChange={event => setAnswer(question.start + partIndex, event.target.value)} />
         </label>
       ))}
-    </fieldset>)}
+    </fieldset>
+    {questions.length > 1 && <nav className={styles.pager} aria-label="Change question">
+      <button type="button" disabled={!index} onClick={() => navigate(index - 1)}>← Previous</button>
+      <button type="button" disabled={index === questions.length - 1} onClick={() => navigate(index + 1)}>Next →</button>
+    </nav>}
     <div className={styles.submitBar}>
       {error && <p className={styles.alert} role="alert">{error}</p>}
-      <p role="status">{dirty ? 'You have unsubmitted changes.' : data.team?.answers
-        ? 'Answer sheet submitted. You can still edit it.' : 'Submit before the host locks the round.'}</p>
+      <p role="status">{dirty ? 'Submit your changes before the round locks.' : data.team?.answers
+        ? 'Submitted. You can edit until the round locks.' : 'Submit before the host locks the round.'}</p>
       <button type="submit" disabled={busy}>{busy ? 'Submitting…' : data.team?.answers ? 'Update answers' : 'Submit answers'}</button>
     </div>
   </form>;
