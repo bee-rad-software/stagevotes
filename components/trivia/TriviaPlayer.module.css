@@ -43,14 +43,17 @@
 .field:last-child { margin-bottom: 0; }
 .field input { box-sizing: border-box; width: 100%; min-height: 46px; border: 1px solid var(--edge); border-radius: 8px; padding: 8px 11px; background: #140f21; color: var(--text); font: inherit; font-size: 1rem; }
 .panel .field { margin-bottom: 12px; }
-.progress > div { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
-.progress span { color: var(--muted); font-size: .82rem; }
-.progress progress { display: block; width: 100%; height: 8px; margin: 9px 0 12px; accent-color: var(--gold); }
-.jump { display: flex; flex-wrap: wrap; gap: 6px; }
-.jump a { display: grid; place-items: center; min-width: 44px; min-height: 44px; border: 1px solid var(--edge); border-radius: 8px; color: var(--text); text-decoration: none; font-weight: 750; }
-.jump a[data-complete="true"] { background: #244638; border-color: #82bc9c; }
-.jump a[aria-current] { border: 2px solid var(--gold); }
-.question { min-width: 0; scroll-margin-top: 14px; }
+.progress > div { display: flex; align-items: center; min-height: 40px; font-size: .9rem; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.sheet .progress { padding: 0; background: none; border: 0; }
+.progress button, .pager button { background: #291f3c; color: var(--text); border: 1px solid var(--edge); }
+.progress > div button { width: auto; color: var(--gold); min-height: 40px; padding: 6px 10px; }
+.jump { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.jump button { width: 44px; min-height: 44px; padding: 0; }
+.jump button[data-complete="true"] { background: #244638; border-color: #82bc9c; }
+.jump button[aria-current] { border: 2px solid var(--gold); color: var(--gold); }
+.pager { display: flex; gap: 10px; margin-bottom: 6px; }
+.pager button { padding-inline: 4px; }
+.question { min-width: 0; touch-action: pan-y pinch-zoom; }
 .question legend { max-width: 100%; padding: 0 6px; font-weight: 750; }
 .question legend span { display: block; color: var(--gold); font-size: .76rem; text-transform: uppercase; letter-spacing: .08em; }
 .option { display: flex; align-items: center; gap: 10px; min-height: 48px; margin: 0 0 8px; padding: 7px 10px; border: 1px solid var(--edge); border-radius: 10px; background: #181224; cursor: pointer; }
