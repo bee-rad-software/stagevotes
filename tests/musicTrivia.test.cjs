@@ -197,28 +197,29 @@ test('hosts control answer pages and start each round reveal on the first page',
   assert.equal(triviaView(g.state()).answerPage, 0);
 });
 
-test('new games rotate a ten-question double-points finale with two lyric prompts', () => {
+test('new games rotate 15-question rounds with a lyric round and a facts-only finale', () => {
   const { TRIVIA_GAME_CHOICES } = require('../lib/triviaGameChoices.ts');
   const { TRIVIA_ROTATION_BANKS } = require('../lib/triviaRotationBank.ts');
-  const { TRIVIA_FINAL_BANKS } = require('../lib/triviaFinalBank.ts');
+  const { TRIVIA_FINAL_BANKS, TRIVIA_FINAL_RESERVE } = require('../lib/triviaFinalBank.ts');
   const { rotateTrivia } = require('../lib/triviaRotation.ts');
   const keys = state => state.rounds.flatMap(round => round.questions.map(question => question.cue || question.prompt));
   for (const { id } of TRIVIA_GAME_CHOICES) {
     const original = initialTrivia(id);
-    const bank = { ...TRIVIA_ROTATION_BANKS[id], final: TRIVIA_FINAL_BANKS[id] };
+    const bank = { ...TRIVIA_ROTATION_BANKS[id], final: [...TRIVIA_FINAL_BANKS[id], ...TRIVIA_FINAL_RESERVE] };
     let previous = original;
     const history = [];
     for (let index = 0; index < 5; index++) {
       const next = rotateTrivia(original, bank, history);
-      assert.deepEqual(next.rounds.map(round => round.questions.length), [10, 10, 10, 10, 1], id);
-      assert.equal(next.rounds[3].questions.filter(q => q.prompt.startsWith('Complete the lyric:')).length, 2, id);
+      assert.deepEqual(next.rounds.map(round => round.questions.length), [15, 15, 15, 15, 1], id);
+      assert.equal(next.rounds[2].questions.filter(q => q.prompt.startsWith('Complete the lyric (')).length, 15, id);
       assert.equal(next.rounds[3].pointsPerAnswer, 2);
+      assert.equal(next.rounds[3].questions.some(q => q.prompt.startsWith('Complete the lyric')), false, id);
       assert.equal(next.rounds.flatMap(round => round.questions).some(question => 'options' in question), false, id);
-      assert.equal(next.rounds[3].questions.filter(question => bank.final.facts.includes(question)).length, 5, id);
+      if (index) assert.deepEqual(next.rounds[3].questions.filter(q => previous.rounds[3].questions.includes(q)), [], id);
       assert.equal(next.rounds[0].questions.some(question => next.rounds[2].questions.includes(question)), false, id);
       assert.equal(next.speedBonus, 1);
-      assert.equal(new Set(keys(next)).size, 41, id);
-      if (index) assert.deepEqual(keys(next).filter(key => keys(previous).includes(key)), [], id);
+      assert.equal(new Set(keys(next)).size, 61, id);
+      if (index) assert.deepEqual(next.rounds[2].questions.filter(q => previous.rounds[2].questions.includes(q)), [], id);
       history.unshift(next.rounds);
       previous = next;
     }
