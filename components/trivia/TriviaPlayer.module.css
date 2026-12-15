@@ -69,6 +69,11 @@
   background: #130f20;
   box-shadow: 0 -4px 10px #130f20b0;
 }
+.submitBar button[data-submitted="true"] {
+  background: #65e5a2;
+  color: #092d20;
+  opacity: 1;
+}
 .submitBar p { margin: 0 0 7px; color: var(--muted); font-size: .84rem; }
 .alert { background: #432c24; color: #ffe4b2; padding: 10px 12px; border: 1px solid var(--gold); border-radius: 8px; }
 .reveal { margin: 0; padding-left: 1.4em; }
