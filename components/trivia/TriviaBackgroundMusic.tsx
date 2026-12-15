@@ -29,7 +29,7 @@ export default function TriviaBackgroundMusic({ audio, blocked }: {
   const playlist = useRef<Track[]>([]);
   const index = useRef(0);
   const attempt = useRef(0);
-  const [track, setTrack] = useState('');
+  const [track, setTrack] = useState<Track>();
   const [count, setCount] = useState(0);
   const [enabled, setEnabled] = useState(false);
   const [error, setError] = useState('');
@@ -87,7 +87,7 @@ export default function TriviaBackgroundMusic({ audio, blocked }: {
     index.current = 0;
     element.src = playlist.current[0].url;
     previous.forEach(item => URL.revokeObjectURL(item.url));
-    setTrack(playlist.current[0].name);
+    setTrack(playlist.current[0]);
     setCount(accepted.length);
     setError(accepted.length < files.length ? 'Some files were skipped because they aren’t supported audio files.' : '');
   }
@@ -105,19 +105,23 @@ export default function TriviaBackgroundMusic({ audio, blocked }: {
     }
   }
 
+  function advanceTrack() {
+    const element = audio.current;
+    if (!element || !playlist.current.length) return;
+    attempt.current++;
+    index.current = (index.current + 1) % playlist.current.length;
+    const next = playlist.current[index.current];
+    element.src = next.url;
+    setTrack(next);
+    setError('');
+    if (enabled && !blocked) void play(element);
+  }
+
   return <section className={styles.music} aria-label="Background music">
-    <audio ref={audio} preload="metadata" onEnded={() => {
-      const element = audio.current;
-      if (!element || !playlist.current.length) return;
-      index.current = (index.current + 1) % playlist.current.length;
-      const next = playlist.current[index.current];
-      element.src = next.url;
-      setTrack(next.name);
-      if (enabled && !blocked) void play(element);
-    }} />
+    <audio ref={audio} preload="metadata" onEnded={advanceTrack} />
     <div className={styles.heading}>
       <h3>Background music</h3>
-      {track && <span title={track}>{index.current + 1}/{count} · {track}</span>}
+      {track && <span title={track.name}>{index.current + 1}/{count} · {track.name}</span>}
     </div>
     <div className={styles.controls}>
       <label className={`sv-btn sv-btn-secondary ${styles.fileButton}`}>
@@ -130,6 +134,9 @@ export default function TriviaBackgroundMusic({ audio, blocked }: {
       </label>
       {track && <button type="button" className={`sv-btn ${enabled ? 'sv-btn-secondary' : 'sv-btn-primary'}`} onClick={toggle}>
         {enabled ? 'Pause background music' : 'Play background music'}
+      </button>}
+      {count > 1 && <button type="button" className="sv-btn sv-btn-secondary" onClick={advanceTrack}>
+        Skip song
       </button>}
       <TriviaVolume label="Background volume" value={volume} onChange={level => {
         setVolume(level);
