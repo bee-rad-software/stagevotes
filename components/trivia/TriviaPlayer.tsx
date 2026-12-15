@@ -38,6 +38,12 @@ function AnswerSheet({ data, draftKey, busy, error, send }: {
 
   const index = review ?? data.question;
   const question = questions[index];
+  const saved = data.team?.answers;
+  const hasAnswer = question.parts.some((_, part) => saved?.[question.start + part]?.trim());
+  const submitted = !busy && !dirty && hasAnswer && question.parts.every((_, part) => {
+    const position = question.start + part;
+    return (draft[position] ?? '').trim() === (saved?.[position] ?? '');
+  });
 
   function navigate(target: number) {
     if (questions[target]) setReview(target === data.question ? null : target);
@@ -54,6 +60,7 @@ function AnswerSheet({ data, draftKey, busy, error, send }: {
 
   return <form className={styles.sheet} onSubmit={async event => {
     event.preventDefault();
+    if (submitted || busy) return;
     if (await send({ type: 'submit', round: data.round, answers: Array.from({ length: total }, (_, index) => draft[index] ?? '') })) {
       if (index === data.question) setReview(null);
       setDirty(false);
@@ -102,9 +109,11 @@ function AnswerSheet({ data, draftKey, busy, error, send }: {
     </nav>}
     <div className={styles.submitBar}>
       {error && <p className={styles.alert} role="alert">{error}</p>}
-      <p role="status">{dirty ? 'Submit your changes before the round locks.' : data.team?.answers
-        ? 'Submitted. You can edit until the round locks.' : 'Submit before the host locks the round.'}</p>
-      <button type="submit" disabled={busy}>{busy ? 'Submitting…' : data.team?.answers ? 'Update answers' : 'Submit answers'}</button>
+      <p role="status">{submitted ? 'Submitted. You can edit until the round locks.'
+        : dirty ? 'Submit your changes before the round locks.' : 'Submit before the host locks the round.'}</p>
+      <button type="submit" disabled={busy || submitted} data-submitted={submitted}>
+        {busy ? 'Submitting…' : submitted ? 'Submitted' : hasAnswer ? 'Update answers' : 'Submit answers'}
+      </button>
     </div>
   </form>;
 }
