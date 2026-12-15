@@ -1,10 +1,9 @@
 import type { TriviaPackId } from './triviaGameChoices';
 
-export type Question = { prompt: string; options?: string[]; parts: { label: string; answer: string; aliases?: string[] }[]; cue?: string };
+export type Question = { prompt: string; parts: { label: string; answer: string; aliases?: string[] }[]; cue?: string };
 type Round = { title: string; questions: Question[]; pointsPerAnswer?: number };
 
 const text = (prompt: string, answer: string, aliases?: string[]): Question => ({ prompt, parts: [{ label: 'Answer', answer, aliases }] });
-const choice = (prompt: string, answer: string, options: string[]): Question => ({ ...text(prompt, answer), options });
 const clip = (n: number, title: string, artist: string, artistAliases?: string[], titleAliases?: string[]): Question => ({
   prompt: `Clip ${n}: Name the song and the artist.`, cue: `${title} — ${artist}`,
   parts: [{ label: 'Song title', answer: title, aliases: titleAliases }, { label: 'Artist', answer: artist, aliases: artistAliases }],
@@ -36,16 +35,16 @@ export const PUB_TRIVIA: Round[] = [
     clip(10, 'Tennessee Whiskey', 'Chris Stapleton'),
   ] },
   { title: 'One-Hit Wonders & Signature Hits', questions: [
-    choice('Who recorded “Take On Me”?', 'a-ha', ['a-ha', 'Toto', 'A Flock of Seagulls', 'Duran Duran']),
-    choice('Who recorded “Come On Eileen”?', 'Dexys Midnight Runners', ['The Proclaimers', 'Dexys Midnight Runners', 'Soft Cell', 'The Knack']),
-    choice('Who recorded “My Sharona”?', 'The Knack', ['The Cars', 'Cheap Trick', 'The Knack', 'The Romantics']),
-    choice('Who recorded “Mambo No. 5 (A Little Bit of…)”?', 'Lou Bega', ['Ricky Martin', 'Lou Bega', 'Shaggy', 'Las Ketchup']),
-    choice('Who recorded “Ice Ice Baby”?', 'Vanilla Ice', ['MC Hammer', 'Sir Mix-a-Lot', 'Snow', 'Vanilla Ice']),
-    choice('Who recorded “Tubthumping”?', 'Chumbawamba', ['Blur', 'Chumbawamba', 'Smash Mouth', 'Sugar Ray']),
-    choice('Which duo recorded the 1990s hit “Macarena”?', 'Los del Río', ['Los del Río', 'Los Lobos', 'Las Ketchup', 'Gipsy Kings']),
-    choice('Who recorded the 1985 hit “Walking on Sunshine”?', 'Katrina and the Waves', ['The Bangles', 'The Go-Go’s', 'Katrina and the Waves', 'The B-52s']),
-    choice('Which group recorded “Who Let the Dogs Out”?', 'Baha Men', ['Vengaboys', 'Hanson', 'Aqua', 'Baha Men']),
-    choice('Which band recorded the 1997 hit “MMMBop”?', 'Hanson', ['Hanson', 'Backstreet Boys', '98 Degrees', 'All-4-One']),
+    text('Who recorded “Take On Me”?', 'a-ha'),
+    text('Who recorded “Come On Eileen”?', 'Dexys Midnight Runners'),
+    text('Who recorded “My Sharona”?', 'The Knack'),
+    text('Who recorded “Mambo No. 5 (A Little Bit of…)”?', 'Lou Bega'),
+    text('Who recorded “Ice Ice Baby”?', 'Vanilla Ice'),
+    text('Who recorded “Tubthumping”?', 'Chumbawamba'),
+    text('Which duo recorded the 1990s hit “Macarena”?', 'Los del Río'),
+    text('Who recorded the 1985 hit “Walking on Sunshine”?', 'Katrina and the Waves'),
+    text('Which group recorded “Who Let the Dogs Out”?', 'Baha Men'),
+    text('Which band recorded the 1997 hit “MMMBop”?', 'Hanson'),
   ] },
   { title: 'Music Mix', questions: [
     text('Which band released Rumours, the album that includes “Dreams”?', 'Fleetwood Mac'),
@@ -653,7 +652,7 @@ export function triviaView(game: GameState, secret = '') {
     answerPageSize: ANSWER_PAGE_SIZE,
     team: team ? { name: team.name, answers: team.sheets[round] || null } : null,
     questions: phase === 'lobby' ? [] : current.questions.slice(0, showAnswers ? undefined : game.releasedQuestion + 1).map(q => ({
-      prompt: q.prompt, options: q.options,
+      prompt: q.prompt,
       parts: q.parts.map(p => ({ label: p.label, answer: showAnswers ? p.answer : undefined })),
     })),
     standings: showStandings ? ranked.map(entry => ({

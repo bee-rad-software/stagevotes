@@ -123,7 +123,7 @@ export default function TriviaGame() {
     </article>
     <article className={styles.newPage}><h1>{data.title} — host copy</h1>
       {data.packet.map(r => <section key={r.title}><h2>{r.title}</h2><ol>{r.questions.map((q, i) =>
-        <li key={i}>{q.prompt} {q.options?.join(' / ')} <strong>{q.parts.map(p => p.answer).join(' · ')}</strong></li>)}</ol></section>)}
+        <li key={i}>{q.prompt} <strong>{q.parts.map(p => p.answer).join(' · ')}</strong></li>)}</ol></section>)}
     </article>
   </main>}
 
@@ -158,7 +158,6 @@ export default function TriviaGame() {
             </>}
           </p>}
           <h3>{liveQuestion.prompt}</h3>
-          {liveQuestion.options && <ul className={styles.hostOptions}>{liveQuestion.options.map(option => <li key={option}>{option}</li>)}</ul>}
           {data.cue && <p className={styles.cue}><strong>Audio cue</strong> {data.cue}</p>}
           {data.packet?.[round]?.questions[question] && <p className={styles.hostAnswer}>
             <strong>Host answer</strong> {data.packet[round].questions[question].parts.map(part => part.answer).join(' · ')}

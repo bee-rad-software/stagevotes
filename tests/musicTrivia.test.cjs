@@ -213,6 +213,9 @@ test('new games rotate a ten-question double-points finale with two lyric prompt
       assert.deepEqual(next.rounds.map(round => round.questions.length), [10, 10, 10, 10, 1], id);
       assert.equal(next.rounds[3].questions.filter(q => q.prompt.startsWith('Complete the lyric:')).length, 2, id);
       assert.equal(next.rounds[3].pointsPerAnswer, 2);
+      assert.equal(next.rounds.flatMap(round => round.questions).some(question => 'options' in question), false, id);
+      assert.equal(next.rounds[3].questions.filter(question => bank.final.facts.includes(question)).length, 5, id);
+      assert.equal(next.rounds[0].questions.some(question => next.rounds[2].questions.includes(question)), false, id);
       assert.equal(next.speedBonus, 1);
       assert.equal(new Set(keys(next)).size, 41, id);
       if (index) assert.deepEqual(keys(next).filter(key => keys(previous).includes(key)), [], id);

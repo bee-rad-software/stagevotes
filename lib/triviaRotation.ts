@@ -43,12 +43,18 @@ export function rotateTrivia(state: GameState, bank: RotationBank, history: Roun
   const regular = state.rounds.slice(0, -1);
   const originalFinal = regular.at(-1)!;
   const opening = bank.final ? regular.slice(0, -1) : regular;
-  const written = take([...opening.flatMap(round => round.questions.filter(question => !question.cue)), ...bank.written], bank.final ? 20 : 30);
+  const written = take([...opening.flatMap(round => round.questions.filter(question => !question.cue)), ...bank.written], 30);
+  // Keep venue rotation within each difficulty pool for the scored game.
+  const warmup = take([...opening[0].questions, ...bank.written.slice(0, 12)], 10);
+  const warmupPool = new Set([...opening[0].questions, ...bank.written.slice(0, 12)].map(questionIdentity));
+  const challenge = take([...opening[2].questions, ...bank.written.slice(12)]
+    .filter(question => !warmupPool.has(questionIdentity(question))), 10);
   const final = bank.final ? {
     title: 'Final Round',
     pointsPerAnswer: 2,
     questions: [
-      ...take([...bank.final.facts, ...originalFinal.questions], 8),
+      ...take(bank.final.facts, 5),
+      ...take(originalFinal.questions, 3),
       ...take(bank.final.lyrics, 2),
     ],
   } : { title: 'Final Mix', questions: written.slice(20, 30) };
@@ -59,9 +65,9 @@ export function rotateTrivia(state: GameState, bank: RotationBank, history: Roun
     rotationVenueLocked: true,
     ...(bank.final ? { speedBonus: 1 } : {}),
     rounds: [
-      { title: history.length ? 'Warm-up' : opening[0].title, questions: written.slice(0, 10) },
+      { title: 'Warm-up', questions: bank.final ? warmup : written.slice(0, 10) },
       { title: 'Name That Tune', questions: audio.map((question, index) => ({ ...question, prompt: `Clip ${index + 1}: Name the song and the artist.` })) },
-      { title: history.length ? 'Music Trivia' : opening[2].title, questions: written.slice(10, 20) },
+      { title: opening[2].title, questions: bank.final ? challenge : written.slice(10, 20) },
       final,
       { title: 'Tiebreaker', questions: tiebreakers },
     ],
