@@ -7,20 +7,10 @@ type YearQuestion = [prompt: string, year: string];
 
 function bank(written: Recording[], audio: Recording[], years: YearQuestion[]): RotationBank {
   return {
-    written: written.map(([title, artist, aliases], index) => {
-      // Keep artist-to-song and song-to-artist questions in the rotation.
-      const guessSong = index % 3 === 2 && !title.endsWith(')') && !artist.includes(' featuring ')
-        && !written.slice(0, index).some(([, previousArtist]) => previousArtist === artist);
-      const correct = guessSong ? title : artist;
-      const otherTracks = [...written.slice(index + 1), ...written.slice(0, index)];
-      const distractors = [...new Set(otherTracks
-        .filter(([, otherArtist]) => otherArtist !== artist)
-        .map(([otherTitle, otherArtist]) => guessSong ? otherTitle : otherArtist)
-        .filter(option => option !== correct))].slice(0, 3);
-      distractors.splice(index % 4, 0, correct);
-      const prompt = guessSong ? `Which song did ${artist} record?` : `Who recorded “${title}”?`;
-      return { prompt, parts: [{ label: 'Answer', answer: correct, aliases: guessSong ? undefined : aliases }], options: distractors };
-    }),
+    written: written.map(([title, artist, aliases]) => ({
+      prompt: `Who recorded “${title}”?`,
+      parts: [{ label: 'Answer', answer: artist, aliases }],
+    })),
     audio: audio.map(([title, artist, artistAliases, titleAliases]) => ({
       prompt: 'Name the song and the artist.',
       cue: `${title} — ${artist}`,

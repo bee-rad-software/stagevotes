@@ -112,9 +112,6 @@ export default function TriviaTv({ data, joinUrl, connectionError }: {
       {phase === 'open' && current && <section className={styles.question} key={question}>
         <p className={styles.eyebrow}>Question {question + 1} of {data.questionCount}{data.pointsPerAnswer > 1 && ` · ${data.pointsPerAnswer} points per correct answer`}{data.speedBonus > 0 && ` · +${data.speedBonus} for first correct`}</p>
         <h2>{current.prompt}</h2>
-        {current.options && <ol className={styles.options} type="A">
-          {current.options.map((option, index) => <li key={option}><span aria-hidden="true">{String.fromCharCode(65 + index)}</span>{option}</li>)}
-        </ol>}
       </section>}
       {phase === 'locked' && <section className={styles.question}>
         <h2>Round locked</h2><p className={styles.message}>Your host is reviewing answers.</p>

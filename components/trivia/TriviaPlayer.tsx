@@ -89,13 +89,7 @@ function AnswerSheet({ data, draftKey, busy, error, send }: {
         }
       }}>
       <legend><span>Question {index + 1} of {data.questionCount}</span>{question.prompt}</legend>
-      {question.options ? question.options.map((option, optionIndex) => (
-        <label className={styles.option} data-selected={draft[question.start] === option} key={option}>
-          <input type="radio" name={`answer-${question.start}`} checked={draft[question.start] === option}
-            onChange={() => setAnswer(question.start, option)} />
-          <span><b aria-hidden="true">{String.fromCharCode(65 + optionIndex)}</b>{option}</span>
-        </label>
-      )) : question.parts.map((part, partIndex) => (
+      {question.parts.map((part, partIndex) => (
         <label className={styles.field} key={partIndex}>{part.label}
           <input maxLength={100} value={draft[question.start + partIndex] ?? ''}
             onChange={event => setAnswer(question.start + partIndex, event.target.value)} />
