@@ -197,7 +197,8 @@ test('hosts control answer pages and start each round reveal on the first page',
   assert.equal(triviaView(g.state()).answerPage, 0);
 });
 
-test('new games rotate 15-question rounds with a lyric round and a facts-only finale', () => {
+test('new games rotate 15-question rounds with a lyric round and a multiple-choice finale', () => {
+  const { correct } = require('../lib/musicTrivia.ts');
   const { TRIVIA_GAME_CHOICES } = require('../lib/triviaGameChoices.ts');
   const { TRIVIA_ROTATION_BANKS } = require('../lib/triviaRotationBank.ts');
   const { TRIVIA_FINAL_BANKS, TRIVIA_FINAL_RESERVE } = require('../lib/triviaFinalBank.ts');
@@ -214,8 +215,15 @@ test('new games rotate 15-question rounds with a lyric round and a facts-only fi
       assert.equal(next.rounds[2].questions.filter(q => q.prompt.startsWith('Complete the lyric (')).length, 15, id);
       assert.equal(next.rounds[3].pointsPerAnswer, 2);
       assert.equal(next.rounds[3].questions.some(q => q.prompt.startsWith('Complete the lyric')), false, id);
-      assert.equal(next.rounds.flatMap(round => round.questions).some(question => 'options' in question), false, id);
-      if (index) assert.deepEqual(next.rounds[3].questions.filter(q => previous.rounds[3].questions.includes(q)), [], id);
+      assert.equal(next.rounds.filter((_, round) => round !== 3).flatMap(round => round.questions).some(q => q.options), false, id);
+      for (const q of next.rounds[3].questions) {
+        assert.equal(new Set(q.options).size, 4, q.prompt);
+        assert.deepEqual(q.options.filter(option => correct(q.parts[0], option)), [q.parts[0].answer], q.prompt);
+      }
+      const publicFinal = triviaView({ ...next, phase: 'open', round: 3 });
+      assert.deepEqual(publicFinal.questions[0].options, next.rounds[3].questions[0].options);
+      assert.equal(publicFinal.questions[0].parts[0].answer, undefined);
+      if (index) assert.deepEqual(next.rounds[3].questions.filter(q => previous.rounds[3].questions.some(old => old.prompt === q.prompt)), [], id);
       assert.equal(next.rounds[0].questions.some(question => next.rounds[2].questions.includes(question)), false, id);
       assert.equal(next.speedBonus, 1);
       assert.equal(new Set(keys(next)).size, 61, id);

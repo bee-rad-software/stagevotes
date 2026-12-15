@@ -1,6 +1,6 @@
 import type { TriviaPackId } from './triviaGameChoices';
 
-export type Question = { prompt: string; parts: { label: string; answer: string; aliases?: string[] }[]; cue?: string };
+export type Question = { prompt: string; options?: string[]; parts: { label: string; answer: string; aliases?: string[] }[]; cue?: string };
 type Round = { title: string; questions: Question[]; pointsPerAnswer?: number };
 
 const text = (prompt: string, answer: string, aliases?: string[]): Question => ({ prompt, parts: [{ label: 'Answer', answer, aliases }] });
@@ -653,6 +653,7 @@ export function triviaView(game: GameState, secret = '') {
     team: team ? { name: team.name, answers: team.sheets[round] || null } : null,
     questions: phase === 'lobby' ? [] : current.questions.slice(0, showAnswers ? undefined : game.releasedQuestion + 1).map(q => ({
       prompt: q.prompt,
+      ...(round === last - 1 && q.options ? { options: q.options } : {}),
       parts: q.parts.map(p => ({ label: p.label, answer: showAnswers ? p.answer : undefined })),
     })),
     standings: showStandings ? ranked.map(entry => ({
