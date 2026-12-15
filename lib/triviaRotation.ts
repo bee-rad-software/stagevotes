@@ -89,7 +89,6 @@ export function rotateTrivia(state: GameState, bank: RotationBank, history: Roun
   }
 
   const regular = state.rounds.slice(0, -1);
-  const originalFinal = regular.at(-1)!;
   const opening = bank.final ? regular.slice(0, -1) : regular;
   const written = take([...opening.flatMap(round => round.questions.filter(question => !question.cue)), ...bank.written], 30);
   const warmup = take([...opening[0].questions, ...bank.written.slice(0, 20)], 15);
@@ -100,7 +99,14 @@ export function rotateTrivia(state: GameState, bank: RotationBank, history: Roun
   const final = bank.final ? {
     title: 'Final Round',
     pointsPerAnswer: 2,
-    questions: take([...bank.final, ...originalFinal.questions], 15),
+    questions: take(bank.final, 15).map(question => {
+      const options = [...question.options!];
+      for (let index = options.length - 1; index > 0; index--) {
+        const other = Math.floor(Math.random() * (index + 1));
+        [options[index], options[other]] = [options[other], options[index]];
+      }
+      return { ...question, options };
+    }),
   } : { title: 'Final Mix', questions: written.slice(20, 30) };
   const audio = take([...regular.flatMap(round => round.questions.filter(question => question.cue)), ...bank.audio], bank.final ? 15 : 10);
   const tiebreakers = take([...state.rounds[state.rounds.length - 1].questions, ...bank.tiebreakers], 1);
