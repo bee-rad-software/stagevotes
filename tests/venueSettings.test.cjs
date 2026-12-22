@@ -48,3 +48,12 @@ test('public configuration errors or mismatched venue never fall back to the wro
  await assert.rejects(out.settingsForVenue(db,{karafun_channel:'999'},'private','account','show'));
  await assert.rejects(out.settingsForVenue({rpc:async()=>({error:{message:'offline'},data:null})},{karafun_channel:'999'},'private','account','show'));
 });
+
+test('KaraFun UK links save as channel strings with leading zeroes', () => {
+  for (const link of ['https://www.karafun.co.uk/090811', 'https://karafun.co.uk/090811/?remote=1', '090811']) {
+    assert.equal(out.parseVenueSettings({ karafun_channel: link }).karafun_channel, '090811');
+  }
+  for (const link of ['https://karafun.co.uk.example.com/090811', 'https://notkarafun.co.uk/090811', 'https://karafun.co.uk/catalog/090811']) {
+    assert.throws(() => out.parseVenueSettings({ karafun_channel: link }));
+  }
+});
