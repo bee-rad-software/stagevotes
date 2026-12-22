@@ -2,6 +2,7 @@
 import HostCatalog from '@/components/catalog/HostCatalog';
 
 import { useEffect, useState } from 'react';
+import { parseKaraFunChannel } from '@/lib/venueSettings';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -354,13 +355,7 @@ return (
     onChange={(e) => {
       const value = e.target.value.trim();
 
-      const match = value.match(
-        /karafun\.com\/(\d+)/i
-      );
-
-      setKarafunChannel(
-        match ? match[1] : value
-      );
+      setKarafunChannel(parseKaraFunChannel(value) ?? value);
     }}
     placeholder="https://www.karafun.com/111111/"
   />

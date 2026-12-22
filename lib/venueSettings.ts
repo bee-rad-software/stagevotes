@@ -15,6 +15,10 @@ export const venueSettingsDefaults = {
 export type VenueSettings = typeof venueSettingsDefaults;
 export const venueSettingsKeys = Object.keys(venueSettingsDefaults) as (keyof VenueSettings)[];
 
+export function parseKaraFunChannel(value: string): string | undefined {
+  return value.trim().match(/^(?:https?:\/\/(?:www\.)?karafun\.(?:com|co\.uk)\/)?(\d+)\/?(?:\?.*)?$/i)?.[1];
+}
+
 export function parseVenueSettings(input: unknown): VenueSettings {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw Error('Invalid venue settings.');
   const value = input as Record<string, unknown>;
@@ -29,9 +33,9 @@ export function parseVenueSettings(input: unknown): VenueSettings {
     } else {
       if (typeof item !== 'string' || item.length > 500) throw Error('Invalid link.');
       if (key === 'karafun_channel') {
-        const channel = item.trim().match(/^(?:https?:\/\/(?:www\.)?karafun\.com\/)?(\d+)\/?(?:\?.*)?$/i);
+        const channel = parseKaraFunChannel(item);
         if (item.trim() && !channel) throw Error('Enter a KaraFun channel number or remote link.');
-        result.karafun_channel = channel?.[1] || '';
+        result.karafun_channel = channel || '';
         continue;
       }
       if (item.trim()) {

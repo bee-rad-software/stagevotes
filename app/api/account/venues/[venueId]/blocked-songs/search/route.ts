@@ -3,6 +3,8 @@ import { normalizeSongText, parseBlockedSongs } from '@/lib/blockedSongs';
 import { AuthError, getSupabaseAdmin, requireStageVotesAccount } from '@/lib/server/stageVotesAuth';
 import { searchSingaVersions } from '@/lib/singaCatalog';
 
+import { parseKaraFunChannel } from '@/lib/venueSettings';
+
 const limit = 25;
 
 export async function GET(request: Request, { params }: { params: Promise<{ venueId: string }> }) {
@@ -28,7 +30,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ venu
     }
 
     const channel = typeof settings?.karafun_channel === 'string'
-      ? settings.karafun_channel.trim().match(/^(?:https?:\/\/(?:www\.)?karafun\.com\/)?(\d+)\/?(?:\?.*)?$/i)?.[1]
+      ? parseKaraFunChannel(settings.karafun_channel)
       : undefined;
     let candidates: unknown[];
     if (settings?.singa_enabled === true) {
