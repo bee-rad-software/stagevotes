@@ -1,8 +1,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { hasTriviaAccess, triviaSubscriptionId } = require('../lib/triviaEntitlement.ts');
+const { hasComplimentaryTriviaAccess, hasIncludedTriviaAccess, triviaSubscriptionId } = require('../lib/triviaEntitlement.ts');
 
-test('a base subscription alone or a canceled add-on cannot grant access', () => {
+test('legacy Stripe tracking identifies only eligible add-on items', () => {
   const prices = new Set(['price_trivia']);
   const subscription = (status, price) => ({ id: 'sub_base', status, items: { data: [{ price: { id: price } }] } });
   assert.equal(triviaSubscriptionId(subscription('active', 'price_base'), prices), null);
@@ -11,15 +11,19 @@ test('a base subscription alone or a canceled add-on cannot grant access', () =>
   assert.equal(triviaSubscriptionId(subscription('past_due', 'price_trivia'), prices), null);
 });
 
-test('paid access follows the current subscription and temporary complimentary access expires', () => {
-  const paid = { paid_subscription_id: 'sub_base', complimentary_until: null };
-  const account = { stripe_subscription_id: 'sub_base', subscription_status: 'active' };
-  assert.equal(hasTriviaAccess(null, account), false);
-  assert.equal(hasTriviaAccess(paid, account), true);
-  assert.equal(hasTriviaAccess(paid, { ...account, stripe_subscription_id: 'sub_new' }), false);
-  assert.equal(hasTriviaAccess(paid, { ...account, subscription_status: 'past_due' }), false);
+test('Music Trivia is included with active subscriptions and trials', () => {
+  for (const subscription_status of ['active', 'trialing']) {
+    assert.equal(hasIncludedTriviaAccess({ subscription_status }), true);
+  }
+  for (const subscription_status of [null, 'canceled', 'past_due', 'unpaid', 'paused']) {
+    assert.equal(hasIncludedTriviaAccess({ subscription_status }), false);
+  }
+});
+
+test('complimentary access remains available until its expiration', () => {
   const end = '2026-12-16T12:00:00Z';
-  const trial = { paid_subscription_id: null, complimentary_until: end };
-  assert.equal(hasTriviaAccess(trial, account, Date.parse(end) - 1), true);
-  assert.equal(hasTriviaAccess(trial, account, Date.parse(end)), false);
+  const access = { complimentary_until: end };
+  assert.equal(hasComplimentaryTriviaAccess(null), false);
+  assert.equal(hasComplimentaryTriviaAccess(access, Date.parse(end) - 1), true);
+  assert.equal(hasComplimentaryTriviaAccess(access, Date.parse(end)), false);
 });

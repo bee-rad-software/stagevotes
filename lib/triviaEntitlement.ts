@@ -8,14 +8,13 @@ export function triviaSubscriptionId(subscription: {
   ) ? subscription.id : null;
 }
 
-export function hasTriviaAccess(
-  access: { paid_subscription_id: string | null; complimentary_until: string | null } | null,
-  account: { stripe_subscription_id: string | null; subscription_status: string | null },
+export function hasIncludedTriviaAccess(account: { subscription_status: string | null }) {
+  return account.subscription_status === 'active' || account.subscription_status === 'trialing';
+}
+
+export function hasComplimentaryTriviaAccess(
+  access: { complimentary_until: string | null } | null,
   now = Date.now(),
 ) {
-  return Boolean(access && (
-    (access.complimentary_until && Date.parse(access.complimentary_until) > now) ||
-    (access.paid_subscription_id && access.paid_subscription_id === account.stripe_subscription_id &&
-      ['active', 'trialing'].includes(account.subscription_status ?? ''))
-  ));
+  return Boolean(access?.complimentary_until && Date.parse(access.complimentary_until) > now);
 }
