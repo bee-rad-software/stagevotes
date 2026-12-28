@@ -1,5 +1,12 @@
 {
   "crons": [
-    { "path": "/api/notifications/host-signup", "schedule": "0 14 * * *" }
+    {
+      "path": "/api/notifications/host-signup",
+      "schedule": "0 14 * * *"
+    },
+    {
+      "path": "/api/notifications/host-welcome",
+      "schedule": "15 14 * * *"
+    }
   ]
 }
