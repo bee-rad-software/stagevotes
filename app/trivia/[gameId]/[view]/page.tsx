@@ -133,7 +133,10 @@ export default function TriviaGame() {
       <a className="sv-btn sv-btn-secondary" target="_blank" rel="noreferrer" href={playerUrl}>Open team page ↗</a>
       <Button onClick={() => setPrint(true)}>Print backup packet</Button>
     </nav>}
-    <p className={styles.kicker}>StageVotes Music Trivia</p><h1>{data.title}</h1>
+    <header className={styles.gameHeading}>
+      <p className={styles.kicker}>StageVotes Music Trivia</p>
+      <h1>{data.title}</h1>
+    </header>
     {connectionError && <p className={styles.error} role="alert">Connection issue: {connectionError} Retrying…</p>}
     {error && <p className={styles.error} role="alert">{error}</p>}
     {host && <div className={styles.hostGrid}>
@@ -145,7 +148,7 @@ export default function TriviaGame() {
           </div>
           <span role="status" className={styles.phase} data-phase={phase}>{phaseLabel}</span>
         </header>
-        {phase === 'lobby' && <p className={styles.stageNote}>Open the TV display for the room and check your audio clips before starting.</p>}
+        {phase === 'lobby' && <p className={styles.stageNote}>Use the TV display to show the join code and questions.</p>}
         {phase === 'open' && liveQuestion && <div className={styles.liveQuestion}>
           <div className={styles.questionProgress}>
             <span id="question-progress">Question {question + 1} of {data.questionCount}{data.pointsPerAnswer > 1 && ` · ${data.pointsPerAnswer} points per correct answer`}{data.speedBonus > 0 && ` · +${data.speedBonus} for first correct`}</span>
@@ -166,7 +169,7 @@ export default function TriviaGame() {
           </p>}
         </div>}
         <div className={styles.hostAudio}>
-          <TriviaAudio key={gameId} gameId={gameId} cues={audioCues} lobby={phase === 'lobby'} backgroundBlocked={print} finished={phase === 'finished'}
+          <TriviaAudio key={gameId} gameId={gameId} cues={audioCues} backgroundBlocked={print} finished={phase === 'finished'}
             currentId={!print && phase === 'open' && data.cue ? `${round}:${question}` : null}>
             {phase !== 'finished' && <div className={styles.hostActions}>
               {phase === 'lobby' && <Button primary disabled={busy} onClick={() => hostAction('start')}>Start round 1</Button>}
@@ -226,7 +229,11 @@ export default function TriviaGame() {
             {paperTeams > 0 && <div><strong>{paperTeams}</strong><span>On paper</span></div>}
             {phase !== 'lobby' && phoneTeams > 0 && <div><strong>{data.submittedCount ?? 0}</strong><span>Phone sheets submitted</span></div>}
           </div>
-          {phase !== 'finished' && <form className={styles.paperForm} onSubmit={async event => {
+          {phase === 'lobby' && joinUrl && <div className={styles.hostJoin}>
+            <a className={styles.qr} href={playerUrl}><QRCodeSVG value={joinUrl} size={132} title="Join music trivia" /></a>
+            <p>Scan to join · One phone per team</p>
+          </div>}
+          {phase !== 'finished' && <details className={styles.paperSetup}><summary>Add a paper team</summary><form className={styles.paperForm} onSubmit={async event => {
             event.preventDefault();
             if (await hostAction('add-paper-team', { name: paperTeamName })) setPaperTeamName('');
           }}>
@@ -234,11 +241,7 @@ export default function TriviaGame() {
               <input maxLength={40} required value={paperTeamName} onChange={event => setPaperTeamName(event.target.value)} disabled={busy} />
             </label>
             <button type="submit" className="sv-btn sv-btn-secondary" disabled={busy || !paperTeamName.trim()}>Add paper team</button>
-          </form>}
-          {phase === 'lobby' && joinUrl && <div className={styles.hostJoin}>
-            <a className={styles.qr} href={playerUrl}><QRCodeSVG value={joinUrl} size={132} title="Join music trivia" /></a>
-            <p>Scan to join · One phone per team</p>
-          </div>}
+          </form></details>}
         </section>
         {data.packet && <section className={styles.railCard}>
           <h2>Round lineup</h2>
