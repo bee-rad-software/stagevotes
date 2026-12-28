@@ -1091,7 +1091,7 @@ return (
             <ExternalLink size={16} />
             {manageExistingBilling ? 'Manage Subscription' : 'Subscribe'}
           </button>
-          <p><a href="/trivia">Music Trivia add-on →</a></p>
+          <p><a href="/trivia">Music Trivia included →</a></p>
           {subscriptionStatus === 'trialing' && <p style={{ fontSize: 13, lineHeight: 1.5 }}>To continue after your trial, add a payment method under Manage Subscription. Without one, your trial expires without a charge.</p>}
         </section>
 

@@ -14,7 +14,7 @@ Use the paper packet if the TV and both phones cannot reliably finish the rehear
 
 ## Turn on trivia access
 
-Apply both trivia migrations, beginning with `20261210180000_music_trivia.sql`. Music Trivia is separate from the base StageVotes subscription. Players and the TV do not need accounts.
+Apply both trivia migrations, beginning with `20261210180000_music_trivia.sql`. Music Trivia is included with active StageVotes subscriptions and trials. Players and the TV do not need accounts.
 
 For the Pub rehearsal and launch, a StageVotes operator can grant complimentary access in Supabase. Replace the placeholder with the exact **StageVotes host account UUID**, not a venue or user ID. This example expires Wednesday morning, December 16 at 6:00 a.m. Central.
 
@@ -25,7 +25,7 @@ on conflict (account_id) do update
 set complimentary_until = excluded.complimentary_until;
 ```
 
-For paid access, create a separate recurring Music Trivia price in Stripe that matches the base plan's billing interval. Set its price ID in Vercel's `STRIPE_MUSIC_TRIVIA_PRICE_IDS` (comma-separated for multiple prices) and deploy before adding the item. After agreeing the price and proration with a customer, add the price as an item on the customer's **existing** StageVotes subscription and leave the base item in place. Stripe's existing subscription webhook enables access after sync and removes paid access when the item or eligible subscription is gone. Remove only the trivia item when the customer cancels trivia. Checkout and cancellation of the add-on are managed by StageVotes staff for this version.
+For existing Stripe subscriptions, review any legacy Music Trivia line items. Remove only a confirmed legacy trivia item if present, keeping the base subscription intact. The app entitlement change does not modify Stripe billing.
 
 ### Save audio for future games
 

@@ -69,9 +69,9 @@ export default function TriviaHome() {
   return <SVShell title="Music trivia"><div className={styles.wrap}>
     <h1>Music trivia</h1>
     {access === 'locked' && <section className={styles.card}>
-      <h2>Music Trivia add-on</h2>
-      <p>Add trivia nights to your StageVotes subscription. Host rounds, collect team answers by QR code, and reveal scores on the TV. Teams join for free.</p>
-      <Link href="/contact">Contact StageVotes to add Music Trivia →</Link>
+      <h2>Music Trivia is included</h2>
+      <p>Host Music Trivia with an active StageVotes subscription or trial. Teams join for free.</p>
+      <Link href="/account">View subscription →</Link>
     </section>}
     {access === 'enabled' && <form className={styles.card} onSubmit={async e => {
       e.preventDefault(); setBusy(true); setError('');

@@ -1,4 +1,4 @@
-import { hasTriviaAccess } from '@/lib/triviaEntitlement';
+import { hasComplimentaryTriviaAccess, hasIncludedTriviaAccess } from '@/lib/triviaEntitlement';
 import { AuthError, getSupabaseAdmin, requireStageVotesAccount } from '@/lib/server/stageVotesAuth';
 
 export async function triviaHostAccount(request: Request) {
@@ -9,11 +9,12 @@ export async function triviaHostAccount(request: Request) {
 
 export async function triviaAccount(request: Request) {
   const account = await triviaHostAccount(request);
+  if (hasIncludedTriviaAccess(account)) return account;
   const { data, error } = await getSupabaseAdmin().from('music_trivia_access')
-    .select('paid_subscription_id, complimentary_until').eq('account_id', account.id).maybeSingle();
+    .select('complimentary_until').eq('account_id', account.id).maybeSingle();
   if (error) throw error;
-  if (!hasTriviaAccess(data, account)) {
-    throw new AuthError('The Music Trivia add-on is not active for this account.', 402);
+  if (!hasComplimentaryTriviaAccess(data)) {
+    throw new AuthError('Music Trivia is included with an active StageVotes subscription or trial.', 402);
   }
   return account;
 }
