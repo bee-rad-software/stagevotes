@@ -96,8 +96,8 @@ async function libraryRequest(gameId: string, method = 'GET', body?: FormData | 
   return result;
 }
 
-export default function TriviaAudio({ gameId, cues, currentId, lobby, backgroundBlocked, finished, children }: {
-  gameId: string; cues: Cue[]; currentId: string | null; lobby: boolean; backgroundBlocked: boolean; finished: boolean; children: ReactNode;
+export default function TriviaAudio({ gameId, cues, currentId, backgroundBlocked, finished, children }: {
+  gameId: string; cues: Cue[]; currentId: string | null; backgroundBlocked: boolean; finished: boolean; children: ReactNode;
 }) {
   const background = useRef<HTMLAudioElement>(null);
   const [clipActive, setClipActive] = useState(false);
@@ -152,14 +152,17 @@ export default function TriviaAudio({ gameId, cues, currentId, lobby, background
   const active = local?.file ?? (currentId ? library?.clips[currentId] : undefined);
 
   return <>
-    {!finished && <TriviaBackgroundMusic audio={background} blocked={clipActive || backgroundBlocked} />}
     {currentId && (active
       ? <ClipPlayer key={`${currentId}:${local?.version ?? 'saved'}`} source={active} onActive={onClipActive} volume={clipVolume} setVolume={setClipVolume} />
       : <p>No file selected for this question. Add it in Audio setup or play it from your own player.</p>)}
     {children}
-    {!!cues.length && <details open={lobby || undefined}>
-      <summary>Audio setup · {cues.filter(cue => files[cue.id] || library?.clips[cue.id]).length}/{cues.length} clips ready</summary>
-      <p>Save short clips you’re authorized to use once per venue. Matching questions load them automatically in future games. Local selections play without uploading and reset on refresh.</p>
+    {!finished && <details>
+      <summary>Background music</summary>
+      <TriviaBackgroundMusic audio={background} blocked={clipActive || backgroundBlocked} />
+    </details>}
+    {!!cues.length && <details>
+      <summary>Audio setup <small>{cues.filter(cue => files[cue.id] || library?.clips[cue.id]).length}/{cues.length} clips ready</small></summary>
+      <p>Save clips to reuse them at this venue. Local files reset on refresh. Only use audio you’re authorized to play.</p>
       {library && (library.venueLocked ? <p>{library.venues.find(venue => venue.id === library.venueId)?.name
         ?? 'No venue selected for this game. You can still play local clips.'}</p> : library.venues.length ? <label>Venue
         <select value={library.venueId ?? ''} disabled={busy} onChange={event => void changeVenue(event.target.value)}>
@@ -172,8 +175,7 @@ export default function TriviaAudio({ gameId, cues, currentId, lobby, background
       {error && <p role="alert">{error}</p>}
       <ol>
         {cues.map(cue => <li key={cue.id}>
-          {library?.clips[cue.id] && <p><strong>Saved at this venue</strong></p>}
-          <label>{cue.label}: {cue.title}
+          <label><strong>{cue.title}</strong> <small>{cue.label}{library?.clips[cue.id] && ' · Saved at venue'}</small>
             <input type="file" disabled={busy} accept={triviaAudioAccept}
               onChange={event => {
                 const file = event.currentTarget.files?.[0];
