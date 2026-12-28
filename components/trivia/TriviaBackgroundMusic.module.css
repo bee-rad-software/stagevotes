@@ -1,8 +1,8 @@
 .music {
   padding: 12px 14px;
-  border: 1px solid #34425a;
+  border: 1px solid var(--sv-border);
   border-radius: 10px;
-  background: #0b1424;
+  background: var(--sv-bg);
   min-width: 0;
 }
 .heading, .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
@@ -35,9 +35,9 @@
   color: #d6e3f2;
   font-size: .85rem;
 }
-.volume input { width: 100%; min-width: 0; margin: 0; padding: 0; accent-color: #5dd8fa; cursor: pointer; }
+.volume input { width: 100%; min-width: 0; margin: 0; padding: 0; accent-color: var(--sv-blue); cursor: pointer; }
 .volume input:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 3px; }
-.volume output { text-align: right; font-variant-numeric: tabular-nums; color: #a5e5ff; font-weight: 700; }
+.volume output { text-align: right; font-variant-numeric: tabular-nums; color: #bae6fd; font-weight: 700; }
 :global(.sv-trivia-clip-controls) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .music p { margin: 6px 0 0; color: #baccdf; font-size: .85rem; }
 .music p:empty { display: none; }
