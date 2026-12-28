@@ -1,6 +1,6 @@
 # New host signup email notifications
 
-Recipient is fixed in server code to **brad@stagevotes.com**. No email is sent to the new customer. Signup means creation of a host account and its owner membership, not activation of a Stripe trial. Singer profiles do not trigger emails. Existing accounts are suppressed on rollout, including later additional owners. Trial status is captured at signup (usually incomplete); venue setup may not be finished yet. This does not send a second trial-activation email.
+Recipient is fixed in server code to **brad@stagevotes.com**. This internal notification does not email the customer; the separate [host welcome workflow](host-welcome-emails.md) handles customer welcomes when enabled. Signup means creation of a host account and its owner membership, not activation of a Stripe trial. Singer profiles do not trigger emails. Existing accounts are suppressed on rollout, including later additional owners. Trial status is captured at signup (usually incomplete); venue setup may not be finished yet. This does not send a second trial-activation email.
 
 ## Activate
 
