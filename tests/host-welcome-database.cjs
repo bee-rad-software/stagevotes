@@ -1,0 +1,50 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { PGlite } = require(process.env.STAGEVOTES_PGLITE_MODULE || '@electric-sql/pglite');
+(async () => {
+  const db = new PGlite();
+  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
+    create table auth.users(id uuid primary key, email text);
+    create table public.accounts(id uuid primary key, name text, subscription_status text);
+    create table public.account_users(account_id uuid references accounts, user_id uuid references auth.users, role text);
+    insert into accounts values ('10000000-0000-0000-0000-000000000001','Existing','active');
+    insert into auth.users values ('20000000-0000-0000-0000-000000000001','existing@example.net');
+    insert into account_users values ('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','owner');`);
+  await db.exec(fs.readFileSync('supabase/migrations/20261023190000_host_signup_notifications.sql','utf8'));
+  const migration = fs.readFileSync('supabase/migrations/20261228183000_host_welcome_emails.sql','utf8');
+  await db.exec(migration);
+  assert.equal((await db.query('select count(*)::int as n from host_welcome_emails where suppressed')).rows[0].n,1);
+  const signup=async (n,email,role='owner') => {
+    const a='10000000-0000-0000-0000-'+String(n).padStart(12,'0');
+    const u='20000000-0000-0000-0000-'+String(n).padStart(12,'0');
+    await db.query('insert into accounts values ($1,$2,$3)',[a,'New','incomplete']);
+    await db.query('insert into auth.users values ($1,$2)',[u,email]);
+    await db.query('insert into account_users values ($1,$2,$3)',[a,u,role]);
+    return a;
+  };
+  await signup(2,'  New@Example.net  ');
+  await signup(3,'new@example.net');
+  await signup(4,'EXISTING@example.net');
+  await signup(5,'test@stagevotes.com');
+  await signup(6,'nobody@example.test');
+  await signup(7,'singer@example.net','member');
+  assert.equal((await db.query('select count(*)::int as n from host_welcome_emails where not suppressed')).rows[0].n,1);
+  const claimed=(await db.query('select * from claim_host_welcome_email(null)')).rows[0];
+  assert.equal(claimed.owner_email,'new@example.net'); assert.equal(claimed.attempts_since_safe,1);
+  assert.equal((await db.query('select * from claim_host_welcome_email(null)')).rows.length,0);
+  await db.exec("update host_welcome_emails set locked_until=now()-interval '1 minute' where not suppressed");
+  const retry=(await db.query('select * from claim_host_welcome_email(null)')).rows[0];
+  assert.notEqual(retry.lock_token,claimed.lock_token); assert.equal(retry.id,claimed.id);
+  await db.exec("update host_welcome_emails set locked_until=null, first_attempt_at=now()-interval '24 hours' where not suppressed");
+  assert.equal((await db.query('select * from claim_host_welcome_email(null)')).rows.length,0);
+  await db.exec(migration);
+  assert.equal((await db.query('select count(*)::int as n from host_welcome_emails where owner_email=$1',['new@example.net'])).rows[0].n,1);
+  for (const role of ['anon','authenticated']) {
+    await db.exec('set role '+role);
+    await assert.rejects(db.query('select * from host_welcome_emails'));
+    await assert.rejects(db.query('select * from claim_host_welcome_email(null)'));
+    await db.exec('reset role');
+  }
+  await db.close();
+  console.log('Welcome database: historical suppression, normalized owner dedup, host-only, lease and expired retry guard passed.');
+})().catch(e=>{console.error(e);process.exit(1);});
